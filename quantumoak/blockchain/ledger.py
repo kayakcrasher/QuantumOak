@@ -81,3 +81,55 @@ class Ledger:
         self._fees += tx.fee
 
         return tx.txid
+
+    def snapshot(self):
+        return {
+            "version": 1,
+            "fees": self._fees,
+            "accounts": {
+                address: {
+                    "balance": account.balance,
+                    "nonce": account.nonce,
+                }
+                for address, account
+                in sorted(self._accounts.items())
+            },
+        }
+
+    @classmethod
+    def restore(cls, state):
+        if type(state["version"]) is not int:
+            raise ValueError("Invalid version")
+
+        if state["version"] != 1:
+            raise ValueError("Unsupported version")
+
+        ledger = cls()
+        fees = state["fees"]
+
+        if type(fees) is not int or fees < 0:
+            raise ValueError("Invalid fees")
+
+        ledger._fees = fees
+
+        for address, data in state["accounts"].items():
+            if not valid_address(address):
+                raise ValueError("Invalid address")
+
+            balance = data["balance"]
+            nonce = data["nonce"]
+
+            if type(balance) is not int or balance < 0:
+                raise ValueError("Invalid balance")
+
+            if type(nonce) is not int or not 0 <= nonce <= 2**64:
+                raise ValueError("Invalid nonce")
+
+            ledger._accounts[address] = Account(
+                balance, nonce
+            )
+
+        if ledger.total_supply > MAX_SUPPLY:
+            raise ValueError("Supply cap exceeded")
+
+        return ledger
