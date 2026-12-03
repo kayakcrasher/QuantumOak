@@ -79,3 +79,66 @@ The network must remain operational without
 the founders, foundation, official website,
 official repository or foundation-operated nodes,
 provided sufficient independent stake remains online.
+
+## Programmable execution
+
+- Native smart contract capabilities.
+- Evaluate deterministic WASM runtimes.
+- Explicit account read/write access.
+- Parallel execution of independent transactions.
+- Deterministic conflict resolution.
+- Metered computation and storage.
+- Contract sandboxing.
+- Atomic transaction execution.
+- Native token standards.
+- Transaction simulation.
+- No privileged foundation contracts.
+
+## Autonomous agent infrastructure
+
+- Cryptographically verifiable agent identities.
+- Scoped delegated signing keys.
+- Enforceable spending limits.
+- Expiring permissions.
+- Revocable authorization.
+- Programmable escrow.
+- Agent service discovery.
+- Task settlement receipts.
+- Machine-to-machine payments.
+- Off-chain AI computation.
+- Post-quantum agent authentication.
+- No mandatory centralized AI provider.
+
+## Developer interfaces
+
+- Python SDK.
+- TypeScript SDK.
+- Rust SDK.
+- JSON-RPC.
+- WebSocket subscriptions.
+- MCP integration.
+- Command-line tools.
+- Public protocol specifications.
+
+## Upstream evaluation
+
+- Bitcoin: governance and independence.
+- Cardano: staking economics.
+- CometBFT: consensus.
+- Solana Agave: parallel execution.
+- CosmWasm: contract architecture.
+- Wasmtime: execution runtime.
+- libp2p: networking.
+- OpenSSL and liboqs: cryptography.
+
+All upstream components require security,
+licensing, determinism and resource evaluation
+before production integration.
+
+## Application independence
+
+Applications and agents may operate without
+permission from the QuantumOak Foundation.
+
+The foundation cannot arbitrarily revoke
+application access or freeze application funds.
