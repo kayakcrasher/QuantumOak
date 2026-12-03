@@ -2,7 +2,7 @@ from dataclasses import asdict
 from collections import Counter
 
 from quantumoak.blockchain.ledger import Ledger
-from quantumoak.blockchain.policy import MIN_DELEGATION
+from quantumoak.blockchain.policy import MIN_DELEGATION, UNBONDING_EPOCHS
 from quantumoak.staking.pools import StakePool, PoolRegistry
 from quantumoak.staking.delegation import Bond, StakingEngine
 from quantumoak.wallet.core import valid_address
@@ -81,6 +81,24 @@ def restore(state):
 
         if not 0 <= bond.nonce < ledger.nonce(bond.owner):
             raise ValueError("Invalid bond nonce")
+
+        if bond.deactivation_epoch is None:
+            if bond.release_epoch is not None:
+                raise ValueError("Invalid release epoch")
+        else:
+            if type(bond.deactivation_epoch) is not int:
+                raise ValueError("Invalid deactivation epoch")
+
+            if bond.deactivation_epoch < bond.activation_epoch:
+                raise ValueError("Invalid deactivation epoch")
+
+            if type(bond.release_epoch) is not int:
+                raise ValueError("Invalid release epoch")
+
+            if bond.release_epoch != (
+                bond.deactivation_epoch + UNBONDING_EPOCHS
+            ):
+                raise ValueError("Invalid release epoch")
 
         identity = (bond.owner, bond.nonce)
 

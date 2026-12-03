@@ -95,6 +95,8 @@ class Bond:
     amount: int
     activation_epoch: int
     nonce: int
+    deactivation_epoch: int | None = None
+    release_epoch: int | None = None
 
 
 class StakingEngine:
@@ -146,6 +148,8 @@ class StakingEngine:
             b.amount for b in self._bonds
             if b.pool_id == pool_id
             and b.activation_epoch <= epoch
+            and (b.deactivation_epoch is None
+                 or epoch < b.deactivation_epoch)
         )
 
     def operator_pledge(self, pool_id, epoch):
@@ -159,6 +163,8 @@ class StakingEngine:
             if b.pool_id == pool_id
             and b.owner == pool.operator
             and b.activation_epoch <= epoch
+            and (b.deactivation_epoch is None
+                 or epoch < b.deactivation_epoch)
         )
 
     def eligible(self, pool_id, epoch):

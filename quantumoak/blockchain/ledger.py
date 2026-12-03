@@ -167,3 +167,33 @@ class Ledger:
             nonce=account.nonce + 1,
             bonded=account.bonded + amount,
         )
+
+    def _consume_nonce(self, address, nonce):
+        account = self.account(address)
+
+        if type(nonce) is not int:
+            raise ValueError("Invalid nonce")
+
+        if nonce != account.nonce or nonce >= 2**64:
+            raise ValueError("Invalid nonce")
+
+        self._accounts[address] = Account(
+            balance=account.balance,
+            nonce=account.nonce + 1,
+            bonded=account.bonded,
+        )
+
+    def _release_bond(self, address, amount):
+        account = self.account(address)
+
+        if type(amount) is not int or amount <= 0:
+            raise ValueError("Invalid release amount")
+
+        if account.bonded < amount:
+            raise ValueError("Insufficient bonded funds")
+
+        self._accounts[address] = Account(
+            balance=account.balance + amount,
+            nonce=account.nonce,
+            bonded=account.bonded - amount,
+        )
