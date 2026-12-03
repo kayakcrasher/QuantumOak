@@ -197,3 +197,33 @@ class Ledger:
             nonce=account.nonce,
             bonded=account.bonded - amount,
         )
+
+    def _distribute_fees(self, payouts):
+        total = 0
+
+        for address, amount in payouts.items():
+            if not valid_address(address):
+                raise ValueError("Invalid reward address")
+
+            if type(amount) is not int or amount < 0:
+                raise ValueError("Invalid reward amount")
+
+            total += amount
+
+        if total > self._fees:
+            raise ValueError("Insufficient reward funds")
+
+        for address, amount in payouts.items():
+            if amount == 0:
+                continue
+
+            account = self.account(address)
+
+            self._accounts[address] = Account(
+                balance=account.balance + amount,
+                nonce=account.nonce,
+                bonded=account.bonded,
+            )
+
+        self._fees -= total
+        return total
