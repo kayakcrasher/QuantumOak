@@ -104,6 +104,7 @@ class StakingEngine:
         self.ledger = ledger
         self.registry = registry
         self._bonds = []
+        self.current_epoch = 0
 
     def delegate(self, action, epoch):
         if type(epoch) is not int or epoch < 0:

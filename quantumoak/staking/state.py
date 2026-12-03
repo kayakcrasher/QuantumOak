@@ -24,6 +24,7 @@ def snapshot(engine):
 
     return {
         "version": 1,
+        "current_epoch": engine.current_epoch,
         "ledger": engine.ledger.snapshot(),
         "pools": pools,
         "bonds": [asdict(b) for b in bonds],
@@ -51,6 +52,14 @@ def restore(state):
         registry.register(StakePool(**data))
 
     engine = StakingEngine(ledger, registry)
+
+    epoch = state.get("current_epoch", 0)
+
+    if type(epoch) is not int or epoch < 0:
+        raise ValueError("Invalid current epoch")
+
+    engine.current_epoch = epoch
+
 
     totals = Counter()
     seen = set()
