@@ -9,6 +9,7 @@ from quantumoak.wallet.core import valid_address
 class Account:
     balance: int = 0
     nonce: int = 0
+    bonded: int = 0
 
 
 class Ledger:
@@ -46,7 +47,7 @@ class Ledger:
     @property
     def total_supply(self):
         return (
-            sum(a.balance for a in self._accounts.values())
+            sum(a.balance + a.bonded for a in self._accounts.values())
             + self._fees
         )
 
@@ -71,11 +72,13 @@ class Ledger:
         self._accounts[tx.sender] = Account(
             balance=sender.balance - cost,
             nonce=sender.nonce + 1,
+            bonded=sender.bonded,
         )
 
         self._accounts[tx.recipient] = Account(
             balance=recipient.balance + tx.amount,
             nonce=recipient.nonce,
+            bonded=recipient.bonded,
         )
 
         self._fees += tx.fee
@@ -90,6 +93,7 @@ class Ledger:
                 address: {
                     "balance": account.balance,
                     "nonce": account.nonce,
+                    "bonded": account.bonded,
                 }
                 for address, account
                 in sorted(self._accounts.items())
@@ -118,6 +122,9 @@ class Ledger:
 
             balance = data["balance"]
             nonce = data["nonce"]
+            bonded = data.get("bonded", 0)
+            if type(bonded) is not int or bonded < 0:
+                raise ValueError("Invalid bonded balance")
 
             if type(balance) is not int or balance < 0:
                 raise ValueError("Invalid balance")
@@ -126,10 +133,37 @@ class Ledger:
                 raise ValueError("Invalid nonce")
 
             ledger._accounts[address] = Account(
-                balance, nonce
+                balance, nonce, bonded
             )
 
         if ledger.total_supply > MAX_SUPPLY:
             raise ValueError("Supply cap exceeded")
 
         return ledger
+
+    def bonded(self, address):
+        return self.account(address).bonded
+
+    def _bond(self, address, amount, nonce):
+        if not valid_address(address):
+            raise ValueError("Invalid address")
+
+        if type(amount) is not int or amount <= 0:
+            raise ValueError("Invalid bond amount")
+
+        account = self.account(address)
+
+        if type(nonce) is not int or nonce != account.nonce:
+            raise ValueError("Invalid nonce")
+
+        if nonce >= 2**64:
+            raise ValueError("Nonce exhausted")
+
+        if account.balance < amount:
+            raise ValueError("Insufficient balance")
+
+        self._accounts[address] = Account(
+            balance=account.balance - amount,
+            nonce=account.nonce + 1,
+            bonded=account.bonded + amount,
+        )
