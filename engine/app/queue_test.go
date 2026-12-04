@@ -56,7 +56,7 @@ func TestStakeQueue(t *testing.T) {
 		ctx, staking.ActivationQueue, 2, 10,
 	)
 	if err != nil || len(empty) != 0 {
-		t.Fatal("epoch isolation violated")
+		t.Fatalf("epoch isolation: entries=%v err=%v", empty, err)
 	}
 
 	if _, err := k.Delegate(
