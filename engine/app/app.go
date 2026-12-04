@@ -110,6 +110,7 @@ func New(
 
 	permissions := map[string][]string{
 		authtypes.FeeCollectorName: nil,
+		staking.EscrowModule:       nil,
 	}
 
 	authority := authtypes.NewModuleAddress(
@@ -131,6 +132,7 @@ func New(
 	)
 
 	blocked := map[string]bool{
+		authtypes.NewModuleAddress(staking.EscrowModule).String(): true,
 		authtypes.NewModuleAddress(
 			authtypes.FeeCollectorName,
 		).String(): true,
