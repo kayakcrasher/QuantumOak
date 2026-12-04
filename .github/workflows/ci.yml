@@ -25,7 +25,7 @@ jobs:
       - name: Install system dependencies
         run: |
           apt-get update
-          apt-get install -y openssl
+          apt-get install -y openssl libsqlite3-0
 
       - name: Verify OpenSSL
         run: |
