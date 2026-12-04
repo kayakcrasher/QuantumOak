@@ -38,6 +38,15 @@ func TestStakeLifecycle(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	locked, err := k.LockedTotal(ctx)
+	if err != nil || !locked.Equal(amount) {
+		t.Fatal("incorrect locked index", err)
+	}
+
+	if err := k.ReconcileLocked(ctx, bank); err != nil {
+		t.Fatal(err)
+	}
+
 	if bond.Active(0) || !bond.Active(1) {
 		t.Fatal("invalid activation")
 	}
@@ -102,5 +111,14 @@ func TestStakeLifecycle(t *testing.T) {
 
 	if !bank.GetSupply(ctx, denom).Amount.Equal(supply) {
 		t.Fatal("supply changed")
+	}
+
+	locked, err = k.LockedTotal(ctx)
+	if err != nil || !locked.IsZero() {
+		t.Fatal("release index mismatch", err)
+	}
+
+	if err := k.ReconcileLocked(ctx, bank); err != nil {
+		t.Fatal(err)
 	}
 }

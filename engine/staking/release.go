@@ -59,6 +59,10 @@ func (k Keeper) Release(
 		return Bond{}, err
 	}
 
+	if err := k.changeTotal(cached, "index/locked", bond.Amount.Neg()); err != nil {
+		return Bond{}, err
+	}
+
 	commit()
 
 	return bond, nil

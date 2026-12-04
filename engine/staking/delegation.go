@@ -95,6 +95,10 @@ func (k Keeper) Delegate(
 		return Bond{}, err
 	}
 
+	if err := k.changeTotal(cached, "index/locked", amount); err != nil {
+		return Bond{}, err
+	}
+
 	commit()
 
 	return bond, nil
