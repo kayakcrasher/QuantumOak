@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 
-from quantumoak.blockchain.policy import MAX_SUPPLY
+from quantumoak.blockchain.policy import GENESIS_SUPPLY
 from quantumoak.blockchain.transaction import Transaction
 from quantumoak.wallet.core import valid_address
 
@@ -28,8 +28,8 @@ class Ledger:
 
             self._accounts[address] = Account(amount)
 
-        if self.total_supply > MAX_SUPPLY:
-            raise ValueError("Supply cap exceeded")
+        if self.total_supply > GENESIS_SUPPLY:
+            raise ValueError("Genesis supply exceeded")
 
     def account(self, address):
         return self._accounts.get(address, Account())
@@ -135,9 +135,6 @@ class Ledger:
             ledger._accounts[address] = Account(
                 balance, nonce, bonded
             )
-
-        if ledger.total_supply > MAX_SUPPLY:
-            raise ValueError("Supply cap exceeded")
 
         return ledger
 

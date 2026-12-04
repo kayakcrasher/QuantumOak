@@ -51,9 +51,9 @@ func TestGenesisSupply(t *testing.T) {
 	}
 }
 
-func TestMaximumSupply(t *testing.T) {
+func TestGenesisSupplyBoundary(t *testing.T) {
 	_, err := Build([]Allocation{
-		allocation(t, monetary.MaxSupplyAtoms),
+		allocation(t, monetary.GenesisSupplyAtoms),
 	})
 
 	if err != nil {
@@ -63,7 +63,7 @@ func TestMaximumSupply(t *testing.T) {
 
 func TestRejectExcessiveSupply(t *testing.T) {
 	_, err := Build([]Allocation{
-		allocation(t, monetary.MaxSupplyAtoms),
+		allocation(t, monetary.GenesisSupplyAtoms),
 		allocation(t, 1),
 	})
 

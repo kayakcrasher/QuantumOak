@@ -55,10 +55,6 @@ func TestAdversarialFees(t *testing.T) {
 			sdk.NewInt64Coin(denom, MinFeeAtoms),
 			sdk.NewInt64Coin("uatom", MinFeeAtoms),
 		},
-		{{
-			Denom:  denom,
-			Amount: monetary.MaxSupply().AddRaw(1),
-		}},
 	}
 
 	for i, fee := range cases {

@@ -3,7 +3,7 @@ import pytest
 
 from quantumoak.wallet.core import Wallet
 from quantumoak.blockchain.ledger import Ledger
-from quantumoak.blockchain.policy import MAX_SUPPLY
+from quantumoak.blockchain.policy import GENESIS_SUPPLY
 from quantumoak.blockchain.transaction import Transaction
 from quantumoak.storage.state import StateStore, state_root
 
@@ -105,12 +105,17 @@ def test_negative_restored_balance(ledger, wallets):
         Ledger.restore(state)
 
 
-def test_restored_supply_cap(ledger, wallets):
+def test_restored_supply_growth(ledger, wallets):
     state = ledger.snapshot()
-    state["accounts"][wallets[0].address]["balance"] = MAX_SUPPLY + 1
 
-    with pytest.raises(ValueError):
-        Ledger.restore(state)
+    state["accounts"][wallets[0].address]["balance"] = (
+        GENESIS_SUPPLY + 1
+    )
+
+    restored = Ledger.restore(state)
+
+    assert restored.total_supply > GENESIS_SUPPLY
+    assert restored.snapshot() == state
 
 
 def test_overwrite_state(store, ledger, wallets):

@@ -3,7 +3,6 @@ from dataclasses import dataclass
 
 from quantumoak.crypto.hashing import hash512
 from quantumoak.wallet.core import derive_address
-from quantumoak.blockchain.policy import MAX_SUPPLY
 
 
 @dataclass(frozen=True, slots=True)
@@ -40,7 +39,7 @@ class Validator:
         if type(self.stake) is not int:
             raise ValueError("Invalid stake")
 
-        if not 0 < self.stake <= MAX_SUPPLY:
+        if self.stake <= 0:
             raise ValueError("Invalid stake")
 
 
@@ -76,9 +75,6 @@ class ValidatorSet:
 
         if len(operators) != len(ordered):
             raise ValueError("Duplicate operator")
-
-        if sum(v.stake for v in ordered) > MAX_SUPPLY:
-            raise ValueError("Stake exceeds supply")
 
         object.__setattr__(
             self, "validators", ordered

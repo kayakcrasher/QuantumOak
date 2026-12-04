@@ -55,9 +55,5 @@ func ValidateFee(fee sdk.Coins) error {
 		return fmt.Errorf("fee below protocol minimum")
 	}
 
-	if fee[0].Amount.GT(monetary.MaxSupply()) {
-		return fmt.Errorf("fee exceeds supply limit")
-	}
-
 	return nil
 }

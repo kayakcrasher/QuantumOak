@@ -14,8 +14,8 @@ const (
 	Decimals           = 8
 	AtomsPerQOAK int64 = 100_000_000
 
-	MaxSupplyQOAK  int64 = 100_000_000
-	MaxSupplyAtoms int64 = MaxSupplyQOAK * AtomsPerQOAK
+	GenesisSupplyQOAK  int64 = 100_000_000
+	GenesisSupplyAtoms int64 = GenesisSupplyQOAK * AtomsPerQOAK
 
 	EpochDays    int64 = 5
 	EpochSeconds int64 = EpochDays * 86400
@@ -25,8 +25,8 @@ const (
 	RecommendedCommissionMax int64 = 500
 )
 
-func MaxSupply() sdkmath.Int {
-	return sdkmath.NewInt(MaxSupplyAtoms)
+func GenesisSupply() sdkmath.Int {
+	return sdkmath.NewInt(GenesisSupplyAtoms)
 }
 
 func Coin(amount sdkmath.Int) (sdk.Coin, error) {
@@ -38,15 +38,11 @@ func Coin(amount sdkmath.Int) (sdk.Coin, error) {
 		return sdk.Coin{}, errors.New("negative amount")
 	}
 
-	if amount.GT(MaxSupply()) {
-		return sdk.Coin{}, errors.New("supply limit exceeded")
-	}
-
 	return sdk.NewCoin(BaseDenom, amount), nil
 }
 
 func WholeCoins(amount int64) (sdk.Coin, error) {
-	if amount < 0 || amount > MaxSupplyQOAK {
+	if amount < 0 {
 		return sdk.Coin{}, errors.New("invalid QOAK amount")
 	}
 

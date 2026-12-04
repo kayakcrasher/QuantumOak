@@ -7,7 +7,6 @@ from quantumoak.blockchain.transaction import CHAIN_ID
 from quantumoak.blockchain.policy import (
     MIN_DELEGATION,
     MIN_POOL_PLEDGE,
-    MAX_SUPPLY,
     STAKE_ACTIVATION_EPOCHS,
 )
 
@@ -36,7 +35,7 @@ class Delegation:
         if type(self.amount) is not int:
             return False
 
-        if not MIN_DELEGATION <= self.amount <= MAX_SUPPLY:
+        if self.amount < MIN_DELEGATION:
             return False
 
         if type(self.nonce) is not int:

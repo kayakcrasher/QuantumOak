@@ -66,7 +66,7 @@ func Build(allocations []Allocation) (*State, error) {
 
 		total = total.AddRaw(allocation.Atoms)
 
-		if total.GT(monetary.MaxSupply()) {
+		if total.GT(monetary.GenesisSupply()) {
 			return nil, errors.New("genesis supply exceeds cap")
 		}
 

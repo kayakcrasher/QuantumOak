@@ -3,7 +3,7 @@ from dataclasses import replace
 
 from quantumoak.wallet.core import Wallet
 from quantumoak.blockchain.ledger import Ledger
-from quantumoak.blockchain.policy import MAX_SUPPLY
+from quantumoak.blockchain.policy import GENESIS_SUPPLY
 from quantumoak.blockchain.transaction import Transaction
 
 
@@ -36,9 +36,9 @@ def test_genesis_supply(ledger):
     assert ledger.total_supply == 1000
 
 
-def test_supply_cap(wallets):
+def test_genesis_supply_limit(wallets):
     with pytest.raises(ValueError):
-        Ledger({wallets[0].address: MAX_SUPPLY + 1})
+        Ledger({wallets[0].address: GENESIS_SUPPLY + 1})
 
 
 def test_negative_allocation(wallets):

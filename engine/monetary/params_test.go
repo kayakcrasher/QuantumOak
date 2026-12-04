@@ -22,14 +22,14 @@ func TestWholeCoins(t *testing.T) {
 	}
 }
 
-func TestSupplyLimit(t *testing.T) {
-	coin, err := WholeCoins(MaxSupplyQOAK)
+func TestGenesisSupply(t *testing.T) {
+	coin, err := WholeCoins(GenesisSupplyQOAK)
 
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	if !coin.Amount.Equal(MaxSupply()) {
+	if !coin.Amount.Equal(GenesisSupply()) {
 		t.Fatal("supply mismatch")
 	}
 }
@@ -37,8 +37,6 @@ func TestSupplyLimit(t *testing.T) {
 func TestInvalidAmounts(t *testing.T) {
 	cases := []int64{
 		-1,
-		MaxSupplyQOAK + 1,
-		9223372036854775807,
 	}
 
 	for _, amount := range cases {
@@ -60,11 +58,27 @@ func TestAtomicPrecision(t *testing.T) {
 	}
 }
 
-func TestAtomicSupplyOverflow(t *testing.T) {
-	amount := MaxSupply().AddRaw(1)
+func TestPostGenesisSupplyGrowth(t *testing.T) {
+	amount := GenesisSupply().AddRaw(1)
 
-	if _, err := Coin(amount); err == nil {
-		t.Fatal("accepted excessive supply")
+	coin, err := Coin(amount)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if !coin.Amount.Equal(amount) {
+		t.Fatal("post-genesis amount changed")
+	}
+}
+
+func TestWholeCoinsAboveGenesis(t *testing.T) {
+	coin, err := WholeCoins(GenesisSupplyQOAK + 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if !coin.Amount.GT(GenesisSupply()) {
+		t.Fatal("old monetary ceiling remains")
 	}
 }
 

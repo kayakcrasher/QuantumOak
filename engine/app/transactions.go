@@ -79,9 +79,6 @@ func (a *Application) validateTransfer(
 			return fmt.Errorf("invalid QOAK transfer amount")
 		}
 
-		if send.Amount[0].Amount.GT(monetary.MaxSupply()) {
-			return fmt.Errorf("transfer exceeds supply limit")
-		}
 	}
 
 	signed := tx.(authsigning.SigVerifiableTx)
