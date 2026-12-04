@@ -33,7 +33,10 @@ func BenchmarkPersistentEpoch(b *testing.B) {
 						b, initialFunds*100, db,
 					)
 
-					ctx := f.app.NewContext(true)
+					root := f.app.NewContext(true).
+						WithMultiStore(f.app.CommitMultiStore())
+
+					ctx, write := root.CacheContext()
 					k := f.app.StakingKeeper
 
 					pool, err := k.RegisterPool(
@@ -70,7 +73,7 @@ func BenchmarkPersistentEpoch(b *testing.B) {
 						b.Fatal("epoch failed", progress, err)
 					}
 
-					ctx.MultiStore().Write()
+					write()
 
 					f.app.CommitMultiStore().Commit()
 
