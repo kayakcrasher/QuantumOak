@@ -89,6 +89,18 @@ func TestBoundedEpochExecution(t *testing.T) {
 		t.Fatal("incorrect active stake", active, err)
 	}
 
+	weight, err := k.IndexedPoolWeight(ctx, pool.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	expected := amount.MulRaw(9)
+
+	if !weight.Active.Equal(expected) ||
+		!weight.Pledge.Equal(expected) {
+		t.Fatal("aggregated pool weight mismatch")
+	}
+
 	completed, err := k.CompletedEpoch(ctx)
 	if err != nil || completed != 1 {
 		t.Fatal("incorrect completed epoch", completed, err)
