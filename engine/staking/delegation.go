@@ -10,11 +10,14 @@ import (
 )
 
 type Bond struct {
-	Owner           string
-	PoolID          string
-	Amount          sdkmath.Int
-	ActivationEpoch int64
-	Nonce           uint64
+	Owner             string
+	PoolID            string
+	Amount            sdkmath.Int
+	ActivationEpoch   int64
+	DeactivationEpoch int64
+	ReleaseEpoch      int64
+	Released          bool
+	Nonce             uint64
 }
 
 func bondKey(owner string, nonce uint64) []byte {
