@@ -42,7 +42,7 @@ type executionFixture struct {
 	now       time.Time
 }
 
-func newExecutionFixture(t *testing.T) *executionFixture {
+func newExecutionFixture(t testing.TB) *executionFixture {
 	t.Helper()
 
 	db := dbm.NewMemDB()
@@ -129,7 +129,7 @@ func coins(atoms int64) sdk.Coins {
 }
 
 func (f *executionFixture) block(
-	t *testing.T,
+	t testing.TB,
 	transactions ...[]byte,
 ) *abci.ResponseFinalizeBlock {
 	t.Helper()
