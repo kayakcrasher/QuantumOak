@@ -115,3 +115,103 @@ def test_sequential_transfers(ledger, tx, wallets):
     assert ledger.balance(tx.recipient) == 300
     assert ledger.nonce(tx.sender) == 2
     assert ledger.total_supply == 1000
+
+
+def signed_self_transfer(wallet, amount, fee, nonce):
+    tx = Transaction(
+        sender=wallet.address,
+        recipient=wallet.address,
+        amount=amount,
+        fee=fee,
+        nonce=nonce,
+        public_key=wallet.public_key,
+    )
+
+    return replace(
+        tx,
+        signature=wallet.sign(tx.payload()),
+    )
+
+
+def test_self_transfer_rejected(ledger, wallets):
+    tx = signed_self_transfer(wallets[0], 100, 5, 0)
+
+    before = ledger.snapshot()
+
+    assert not tx.valid()
+
+    with pytest.raises(ValueError):
+        ledger.apply(tx)
+
+    assert ledger.snapshot() == before
+
+
+def test_self_transfer_factory_rejected(wallets):
+    wallet = wallets[0]
+
+    with pytest.raises(ValueError):
+        Transaction.create(
+            wallet, wallet.address, 100, 5, 0
+        )
+
+
+def test_self_transfer_defense_in_depth(
+    ledger, wallets, monkeypatch
+):
+    wallet = wallets[0]
+
+    # Simulate an admission-layer failure.
+    monkeypatch.setattr(
+        Transaction, "valid", lambda self: True
+    )
+
+    for nonce in range(10):
+        tx = signed_self_transfer(
+            wallet, 100, 5, nonce
+        )
+
+        ledger.apply(tx)
+
+        assert ledger.total_supply == 1000
+
+    assert ledger.balance(wallet.address) == 950
+    assert ledger.nonce(wallet.address) == 10
+    assert ledger.fees == 50
+
+
+def test_self_transfer_bond_protection(
+    ledger, wallets, monkeypatch
+):
+    wallet = wallets[0]
+
+    ledger._bond(wallet.address, 500, 0)
+
+    monkeypatch.setattr(
+        Transaction, "valid", lambda self: True
+    )
+
+    tx = signed_self_transfer(wallet, 100, 5, 1)
+
+    ledger.apply(tx)
+
+    assert ledger.bonded(wallet.address) == 500
+    assert ledger.balance(wallet.address) == 495
+    assert ledger.nonce(wallet.address) == 2
+    assert ledger.total_supply == 1000
+
+
+def test_self_transfer_balance_protection(
+    ledger, wallets, monkeypatch
+):
+    monkeypatch.setattr(
+        Transaction, "valid", lambda self: True
+    )
+
+    tx = signed_self_transfer(wallets[0], 1000, 5, 0)
+
+    before = ledger.snapshot()
+
+    with pytest.raises(ValueError, match="balance"):
+        ledger.apply(tx)
+
+    assert ledger.snapshot() == before

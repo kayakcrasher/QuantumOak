@@ -75,6 +75,8 @@ class Ledger:
             bonded=sender.bonded,
         )
 
+        recipient = self.account(tx.recipient)
+
         self._accounts[tx.recipient] = Account(
             balance=recipient.balance + tx.amount,
             nonce=recipient.nonce,

@@ -119,6 +119,11 @@ class ValidatorSet:
 
     @classmethod
     def from_engine(cls, engine):
+        from quantumoak.staking.state import snapshot, restore
+
+        # Validate all stake against ledger-backed bonds.
+        engine = restore(snapshot(engine))
+
         epoch = engine.current_epoch
 
         validators = tuple(
