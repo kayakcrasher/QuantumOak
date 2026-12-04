@@ -6,3 +6,5 @@ __pycache__/
 *.key
 *.db
 .env
+
+/engine/bin/
