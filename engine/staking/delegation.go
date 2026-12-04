@@ -99,6 +99,15 @@ func (k Keeper) Delegate(
 		return Bond{}, err
 	}
 
+	if err := k.enqueue(cached, QueueEntry{
+		Kind:  ActivationQueue,
+		Epoch: bond.ActivationEpoch,
+		Owner: bond.Owner,
+		Nonce: bond.Nonce,
+	}); err != nil {
+		return Bond{}, err
+	}
+
 	commit()
 
 	return bond, nil

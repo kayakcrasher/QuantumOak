@@ -42,9 +42,21 @@ func (k Keeper) Unbond(
 	bond.ReleaseEpoch = bond.DeactivationEpoch +
 		UnbondingEpochs
 
-	if err := k.saveBond(ctx, bond); err != nil {
+	cached, commit := ctx.CacheContext()
+
+	if err := k.enqueue(cached, QueueEntry{
+		Kind:  DeactivationQueue,
+		Epoch: bond.DeactivationEpoch,
+		Owner: bond.Owner,
+		Nonce: bond.Nonce,
+	}); err != nil {
 		return Bond{}, err
 	}
 
+	if err := k.saveBond(cached, bond); err != nil {
+		return Bond{}, err
+	}
+
+	commit()
 	return bond, nil
 }
