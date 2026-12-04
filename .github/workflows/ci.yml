@@ -12,6 +12,7 @@ jobs:
   python:
     name: Python Reference Engine
     runs-on: ubuntu-24.04
+    container: ubuntu:26.04
     timeout-minutes: 15
 
     steps:
@@ -20,6 +21,11 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.14'
+
+      - name: Install system dependencies
+        run: |
+          apt-get update
+          apt-get install -y openssl
 
       - name: Verify OpenSSL
         run: |
