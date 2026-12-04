@@ -1,6 +1,10 @@
 package app
 
 import (
+	consensuskeeper "github.com/cosmos/cosmos-sdk/x/consensus/keeper"
+	consensustypes "github.com/cosmos/cosmos-sdk/x/consensus/types"
+	"github.com/kayakcrasher/QuantumOak/engine/network"
+
 	"fmt"
 
 	"cosmossdk.io/log/v2"
@@ -89,6 +93,7 @@ func New(
 		logger,
 		db,
 		txConfig.TxDecoder(),
+		baseapp.SetChainID(network.ChainID),
 	)
 
 	base.SetInterfaceRegistry(registry)
@@ -97,6 +102,7 @@ func New(
 	keys := storetypes.NewKVStoreKeys(
 		authtypes.StoreKey,
 		banktypes.StoreKey,
+		consensustypes.StoreKey,
 	)
 
 	permissions := map[string][]string{
@@ -138,6 +144,33 @@ func New(
 		logger,
 	)
 
+	application := &Application{
+		BaseApp:       base,
+		Codec:         appCodec,
+		TxConfig:      txConfig,
+		Registry:      registry,
+		AccountKeeper: accountKeeper,
+		BankKeeper:    bankKeeper,
+		Keys:          keys,
+	}
+
+	consensusKeeper := consensuskeeper.NewKeeper(
+		appCodec,
+		runtime.NewKVStoreService(
+			keys[consensustypes.StoreKey],
+		),
+		authority,
+		runtime.EventService{},
+	)
+
+	base.SetParamStore(
+		consensusKeeper.ParamsStore,
+	)
+
+	base.SetInitChainer(
+		application.InitMonetaryGenesis,
+	)
+
 	base.MountKVStores(keys)
 
 	if err := base.LoadLatestVersion(); err != nil {
@@ -146,13 +179,5 @@ func New(
 		)
 	}
 
-	return &Application{
-		BaseApp:       base,
-		Codec:         appCodec,
-		TxConfig:      txConfig,
-		Registry:      registry,
-		AccountKeeper: accountKeeper,
-		BankKeeper:    bankKeeper,
-		Keys:          keys,
-	}, nil
+	return application, nil
 }
