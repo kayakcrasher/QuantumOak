@@ -40,6 +40,13 @@ func (a *Application) InitMonetaryGenesis(
 		)
 	}
 
+	if err := a.AccountKeeper.AccountNumber.Set(
+		ctx,
+		uint64(len(state.Auth.Accounts)),
+	); err != nil {
+		return nil, fmt.Errorf("initialize account sequence: %w", err)
+	}
+
 	a.AccountKeeper.InitGenesis(
 		ctx,
 		state.Auth,

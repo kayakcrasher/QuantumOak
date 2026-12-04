@@ -92,7 +92,7 @@ func New(
 		Name,
 		logger,
 		db,
-		txConfig.TxDecoder(),
+		boundedDecoder(txConfig.TxDecoder()),
 		baseapp.SetChainID(network.ChainID),
 	)
 
@@ -170,6 +170,10 @@ func New(
 	base.SetInitChainer(
 		application.InitMonetaryGenesis,
 	)
+
+	if err := application.configureTransactions(); err != nil {
+		return nil, fmt.Errorf("configure transactions: %w", err)
+	}
 
 	base.MountKVStores(keys)
 
