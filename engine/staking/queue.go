@@ -20,6 +20,21 @@ func (k Keeper) enqueue(
 	cached, commit := ctx.CacheContext()
 	store := k.store.OpenKVStore(cached)
 
+	completed, err := k.CompletedEpoch(cached)
+	if err != nil {
+		return err
+	}
+
+	processing, err := k.ProcessingEpoch(cached)
+	if err != nil {
+		return err
+	}
+
+	if entry.Epoch <= completed ||
+		(processing != 0 && entry.Epoch <= processing) {
+		return errors.New("epoch queue closed")
+	}
+
 	key := queueKey(entry)
 	counter := queueCountKey(entry.Kind, entry.Epoch)
 

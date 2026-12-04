@@ -88,6 +88,17 @@ func TestStakeLifecycle(t *testing.T) {
 		t.Fatal("escrow changed prematurely")
 	}
 
+	if _, err := k.Release(ctx, bank, f.sender, 1, 5); err == nil {
+		t.Fatal("release before epoch completion")
+	}
+
+	for epoch := int64(1); epoch <= 5; epoch++ {
+		progress, err := k.ProcessEpoch(ctx, epoch, 128)
+		if err != nil || !progress.Complete {
+			t.Fatal("epoch processing failed", epoch, err)
+		}
+	}
+
 	bond, err = k.Release(ctx, bank, f.sender, 1, 5)
 	if err != nil {
 		t.Fatal(err)

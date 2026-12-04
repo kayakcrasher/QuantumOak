@@ -43,6 +43,15 @@ func (k Keeper) Release(
 		return Bond{}, errors.New("bond not matured")
 	}
 
+	completed, err := k.CompletedEpoch(cached)
+	if err != nil {
+		return Bond{}, err
+	}
+
+	if completed < bond.ReleaseEpoch {
+		return Bond{}, errors.New("release epoch not completed")
+	}
+
 	coins := sdk.NewCoins(
 		sdk.NewCoin(monetary.BaseDenom, bond.Amount),
 	)
