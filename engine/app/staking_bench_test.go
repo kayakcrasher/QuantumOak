@@ -14,7 +14,7 @@ func benchmarkStakeSetup(
 ) (*executionFixture, sdk.Context, string) {
 	b.Helper()
 
-	f := newExecutionFixture(b)
+	f := newFundedFixture(b, initialFunds*100)
 	ctx, _ := f.app.NewContext(true).CacheContext()
 
 	pool, err := f.app.StakingKeeper.RegisterPool(
@@ -29,7 +29,7 @@ func benchmarkStakeSetup(
 }
 
 func BenchmarkStakeAdmission(b *testing.B) {
-	for _, size := range []int{128, 256, 512} {
+	for _, size := range []int{128, 256, 512, 1024, 2048, 4096, 8192} {
 		b.Run(fmt.Sprintf("bonds_%d", size), func(b *testing.B) {
 			f, base, pool := benchmarkStakeSetup(b)
 			k := f.app.StakingKeeper
@@ -65,7 +65,7 @@ func BenchmarkStakeAdmission(b *testing.B) {
 }
 
 func BenchmarkEpochExecution(b *testing.B) {
-	for _, size := range []int{128, 256, 512} {
+	for _, size := range []int{128, 256, 512, 1024, 2048, 4096, 8192} {
 		b.Run(fmt.Sprintf("bonds_%d", size), func(b *testing.B) {
 			f, base, pool := benchmarkStakeSetup(b)
 			k := f.app.StakingKeeper

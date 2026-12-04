@@ -8,7 +8,7 @@ const (
 	ActivationQueue   QueueKind = "activate"
 	DeactivationQueue QueueKind = "deactivate"
 
-	MaxBatchOperations     = 512
+	MaxBatchOperations     = 8192
 	DefaultBatchOperations = 128
 	MaxScheduledPerEpoch   = 100000
 )

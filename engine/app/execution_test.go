@@ -44,6 +44,11 @@ type executionFixture struct {
 
 func newExecutionFixture(t testing.TB) *executionFixture {
 	t.Helper()
+	return newFundedFixture(t, initialFunds)
+}
+
+func newFundedFixture(t testing.TB, funds int64) *executionFixture {
+	t.Helper()
 
 	db := dbm.NewMemDB()
 	t.Cleanup(func() { db.Close() })
@@ -69,7 +74,7 @@ func newExecutionFixture(t testing.TB) *executionFixture {
 		Allocations: []genesis.Allocation{
 			{
 				PublicKey: pub.Key,
-				Atoms:     initialFunds,
+				Atoms:     funds,
 			},
 		},
 	})

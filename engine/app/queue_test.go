@@ -47,7 +47,7 @@ func TestStakeQueue(t *testing.T) {
 	}
 
 	if _, err := k.QueueBatch(
-		ctx, staking.ActivationQueue, 1, 513,
+		ctx, staking.ActivationQueue, 1, staking.MaxBatchOperations+1,
 	); err == nil {
 		t.Fatal("oversized batch accepted")
 	}
