@@ -50,7 +50,15 @@ func newExecutionFixture(t testing.TB) *executionFixture {
 func newFundedFixture(t testing.TB, funds int64) *executionFixture {
 	t.Helper()
 
-	db := dbm.NewMemDB()
+	return newDatabaseFixture(t, funds, dbm.NewMemDB())
+}
+
+func newDatabaseFixture(
+	t testing.TB,
+	funds int64,
+	db dbm.DB,
+) *executionFixture {
+	t.Helper()
 	t.Cleanup(func() { db.Close() })
 
 	a, err := New(log.NewNopLogger(), db)

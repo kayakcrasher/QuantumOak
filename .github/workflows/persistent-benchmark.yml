@@ -1,0 +1,47 @@
+name: QuantumOak Persistent Benchmark
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  persistent:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+
+    defaults:
+      run:
+        working-directory: engine
+
+    env:
+      CGO_ENABLED: "0"
+      GOMAXPROCS: "2"
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: engine/go.mod
+          cache-dependency-path: engine/go.sum
+
+      - name: Hardware
+        run: |
+          lscpu
+          free -h
+          df -h .
+
+      - name: Persistent benchmark
+        run: |
+          set -o pipefail
+          go test -p 2 -run '^$' \
+            -bench '^BenchmarkPersistentEpoch$' \
+            -benchmem -benchtime=3x -count=1 \
+            ./app | tee persistent-results.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: persistent-benchmark-results
+          path: engine/persistent-results.txt
