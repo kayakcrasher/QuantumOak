@@ -1,0 +1,62 @@
+name: QuantumOak CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    name: Python Reference Engine
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+
+      - name: Verify OpenSSL
+        run: |
+          openssl version
+          openssl list -signature-algorithms | grep -i ML-DSA
+
+      - name: Install dependencies
+        run: python -m pip install pytest
+
+      - name: Regression tests
+        run: python -m pytest -q
+
+  native:
+    name: Native Go Engine
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+
+    defaults:
+      run:
+        working-directory: engine
+
+    env:
+      CGO_ENABLED: '0'
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: engine/go.mod
+          cache-dependency-path: engine/go.sum
+
+      - name: Verify dependencies
+        run: go mod verify
+
+      - name: Native regression
+        run: go test -p 2 -count=1 ./...
+
+      - name: Static analysis
+        run: go vet ./...

@@ -1,0 +1,46 @@
+name: QuantumOak Benchmarks
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  benchmark:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+
+    defaults:
+      run:
+        working-directory: engine
+
+    env:
+      CGO_ENABLED: '0'
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: engine/go.mod
+          cache-dependency-path: engine/go.sum
+
+      - name: Hardware profile
+        run: |
+          lscpu
+          free -h
+          df -h
+
+      - name: Run benchmarks
+        shell: bash
+        run: |
+          set -o pipefail
+          go test -p 2 -run '^$' -bench . \
+            -benchmem -benchtime=2s -count=3 ./... \
+            | tee benchmark-results.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: quantumoak-benchmarks
+          path: engine/benchmark-results.txt
