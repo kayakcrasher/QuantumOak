@@ -22,28 +22,28 @@ func (k Keeper) ProcessEpoch(
 	result := EpochProgress{Epoch: epoch}
 
 	if err := ValidateBatchLimit(limit); err != nil {
-		return result, err
+		return EpochProgress{Epoch: epoch}, err
 	}
 
 	cached, commit := ctx.CacheContext()
 
 	completed, err := k.CompletedEpoch(cached)
 	if err != nil {
-		return result, err
+		return EpochProgress{Epoch: epoch}, err
 	}
 
 	if completed == math.MaxInt64 ||
 		epoch != completed+1 {
-		return result, errors.New("nonsequential epoch")
+		return EpochProgress{Epoch: epoch}, errors.New("nonsequential epoch")
 	}
 
 	processing, err := k.ProcessingEpoch(cached)
 	if err != nil {
-		return result, err
+		return EpochProgress{Epoch: epoch}, err
 	}
 
 	if processing != 0 && processing != epoch {
-		return result, errors.New("epoch already processing")
+		return EpochProgress{Epoch: epoch}, errors.New("epoch already processing")
 	}
 
 	store := k.store.OpenKVStore(cached)
@@ -52,7 +52,7 @@ func (k Keeper) ProcessEpoch(
 		[]byte("index/epoch/processing"),
 		[]byte(strconv.FormatInt(epoch, 10)),
 	); err != nil {
-		return result, err
+		return EpochProgress{Epoch: epoch}, err
 	}
 
 	for _, kind := range []QueueKind{
@@ -68,12 +68,12 @@ func (k Keeper) ProcessEpoch(
 			cached, kind, epoch, remaining,
 		)
 		if err != nil {
-			return result, err
+			return EpochProgress{Epoch: epoch}, err
 		}
 
 		for _, entry := range entries {
 			if err := k.consume(cached, entry); err != nil {
-				return result, err
+				return EpochProgress{Epoch: epoch}, err
 			}
 			result.Processed++
 		}
@@ -83,14 +83,14 @@ func (k Keeper) ProcessEpoch(
 		cached, ActivationQueue, epoch,
 	)
 	if err != nil {
-		return result, err
+		return EpochProgress{Epoch: epoch}, err
 	}
 
 	d, err := k.QueueDepth(
 		cached, DeactivationQueue, epoch,
 	)
 	if err != nil {
-		return result, err
+		return EpochProgress{Epoch: epoch}, err
 	}
 
 	if a == 0 && d == 0 {
@@ -98,13 +98,13 @@ func (k Keeper) ProcessEpoch(
 			[]byte("index/epoch/completed"),
 			[]byte(strconv.FormatInt(epoch, 10)),
 		); err != nil {
-			return result, err
+			return EpochProgress{Epoch: epoch}, err
 		}
 
 		if err := store.Delete(
 			[]byte("index/epoch/processing"),
 		); err != nil {
-			return result, err
+			return EpochProgress{Epoch: epoch}, err
 		}
 
 		result.Complete = true
