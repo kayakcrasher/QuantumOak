@@ -31,6 +31,7 @@ import (
 	"github.com/cosmos/cosmos-sdk/x/tx/signing"
 
 	"github.com/kayakcrasher/QuantumOak/engine/accounts"
+	"github.com/kayakcrasher/QuantumOak/engine/staking"
 )
 
 const (
@@ -49,6 +50,7 @@ type Application struct {
 
 	AccountKeeper authkeeper.AccountKeeper
 	BankKeeper    bankkeeper.BaseKeeper
+	StakingKeeper staking.Keeper
 
 	Keys map[string]*storetypes.KVStoreKey
 }
@@ -103,6 +105,7 @@ func New(
 		authtypes.StoreKey,
 		banktypes.StoreKey,
 		consensustypes.StoreKey,
+		staking.StoreKey,
 	)
 
 	permissions := map[string][]string{
@@ -151,6 +154,7 @@ func New(
 		Registry:      registry,
 		AccountKeeper: accountKeeper,
 		BankKeeper:    bankKeeper,
+		StakingKeeper: staking.NewKeeper(runtime.NewKVStoreService(keys[staking.StoreKey])),
 		Keys:          keys,
 	}
 
