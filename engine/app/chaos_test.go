@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"testing"
 	"time"
 
@@ -23,8 +24,9 @@ import (
 const chaosBonds = 512
 
 type chaosReceipt struct {
-	Owner string
-	Pool  string
+	Writes int64
+	Owner  string
+	Pool   string
 }
 
 func TestChaosWorker(t *testing.T) {
@@ -35,7 +37,11 @@ func TestChaosWorker(t *testing.T) {
 		t.Skip("subprocess only")
 	}
 
-	if mode != "before" && mode != "after" {
+	if mode != "before" &&
+		mode != "after" &&
+		mode != "survey" &&
+		mode != "inside-before" &&
+		mode != "inside-after" {
 		t.Fatal("invalid chaos mode")
 	}
 
@@ -48,7 +54,11 @@ func TestChaosWorker(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	f := newDatabaseFixture(t, initialFunds, db)
+	injector := &crashDB{DB: db}
+
+	f := newDatabaseFixture(
+		t, initialFunds, injector,
+	)
 
 	root := f.app.NewContext(true).
 		WithMultiStore(f.app.CommitMultiStore())
@@ -89,6 +99,73 @@ func TestChaosWorker(t *testing.T) {
 	if err != nil || !progress.Complete ||
 		progress.Processed != chaosBonds {
 		t.Fatal("epoch execution failed", progress, err)
+	}
+
+	if mode == "survey" ||
+		mode == "inside-before" ||
+		mode == "inside-after" {
+
+		receipt, err := json.Marshal(chaosReceipt{
+			Owner: f.sender.String(),
+			Pool:  pool.ID,
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if err := os.WriteFile(
+			filepath.Join(dir, "identity.json"),
+			receipt, 0600,
+		); err != nil {
+			t.Fatal(err)
+		}
+
+		if mode != "survey" {
+			target, err := strconv.ParseInt(
+				os.Getenv("QOAK_CHAOS_TARGET"),
+				10, 64,
+			)
+			if err != nil || target < 1 {
+				t.Fatal("invalid crash target")
+			}
+
+			injector.target = target
+
+			if mode == "inside-before" {
+				injector.phase = "before"
+			} else {
+				injector.phase = "after"
+			}
+		}
+
+		injector.armed.Store(true)
+
+		write()
+		f.app.CommitMultiStore().Commit()
+
+		injector.armed.Store(false)
+
+		if mode != "survey" {
+			t.Fatal("requested crash point not reached")
+		}
+
+		receipt, err = json.Marshal(chaosReceipt{
+			Owner:  f.sender.String(),
+			Pool:   pool.ID,
+			Writes: injector.writes.Load(),
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if err := os.WriteFile(
+			filepath.Join(dir, "survey.json"),
+			receipt, 0600,
+		); err != nil {
+			t.Fatal(err)
+		}
+
+		return
 	}
 
 	if mode == "after" {
