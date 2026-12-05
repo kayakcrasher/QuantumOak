@@ -3,6 +3,7 @@ package app
 import (
 	"encoding/json"
 	"testing"
+	"time"
 
 	"cosmossdk.io/log/v2"
 
@@ -59,6 +60,7 @@ func TestNativeGenesisFunding(t *testing.T) {
 	_, err = a.InitMonetaryGenesis(
 		ctx,
 		&abci.RequestInitChain{
+			Time:          time.Unix(1800000000, 0).UTC(),
 			AppStateBytes: raw,
 		},
 	)
