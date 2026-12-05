@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"fmt"
+	"github.com/kayakcrasher/QuantumOak/engine/txpolicy"
 
 	"github.com/cosmos/cosmos-sdk/crypto/keys/mldsa65"
 	sdk "github.com/cosmos/cosmos-sdk/types"
@@ -36,6 +37,11 @@ func (s *stakingMessages) RegisterValidator(
 	key := &mldsa65.PubKey{
 		Key: msg.ConsensusPublicKey,
 	}
+
+	ctx.GasMeter().ConsumeGas(
+		txpolicy.ValidatorProofGas,
+		"validator possession verification",
+	)
 
 	if err := staking.VerifyPossession(
 		ctx.ChainID(),
