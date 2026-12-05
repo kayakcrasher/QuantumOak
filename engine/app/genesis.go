@@ -11,7 +11,8 @@ import (
 )
 
 type GenesisDocument struct {
-	Allocations []genesis.Allocation `json:"allocations"`
+	StakeConsensus bool                 `json:"stake_consensus"`
+	Allocations    []genesis.Allocation `json:"allocations"`
 }
 
 func (a *Application) InitMonetaryGenesis(
@@ -68,6 +69,16 @@ func (a *Application) InitMonetaryGenesis(
 		ctx, req.Validators,
 	); err != nil {
 		return nil, fmt.Errorf("initialize validators: %w", err)
+	}
+
+	if document.StakeConsensus {
+		if len(req.Validators) == 0 {
+			return nil, fmt.Errorf("missing bootstrap validators")
+		}
+
+		if err := a.StakingKeeper.EnableStakeConsensus(ctx); err != nil {
+			return nil, err
+		}
 	}
 
 	return &abci.ResponseInitChain{
