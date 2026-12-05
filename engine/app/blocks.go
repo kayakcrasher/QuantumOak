@@ -1,0 +1,37 @@
+package app
+
+import (
+	"fmt"
+
+	sdk "github.com/cosmos/cosmos-sdk/types"
+)
+
+func (a *Application) EndBlock(
+	ctx sdk.Context,
+) (sdk.EndBlock, error) {
+	progress, err := a.StakingKeeper.AdvanceEpoch(ctx)
+	if err != nil {
+		return sdk.EndBlock{}, fmt.Errorf(
+			"advance staking epoch: %w", err,
+		)
+	}
+
+	ctx.EventManager().EmitEvent(
+		sdk.NewEvent(
+			"qoak_epoch",
+			sdk.NewAttribute(
+				"epoch", fmt.Sprint(progress.Epoch),
+			),
+			sdk.NewAttribute(
+				"processed", fmt.Sprint(progress.Processed),
+			),
+			sdk.NewAttribute(
+				"complete", fmt.Sprint(progress.Complete),
+			),
+		),
+	)
+
+	return sdk.EndBlock{
+		Events: ctx.EventManager().ABCIEvents(),
+	}, nil
+}
