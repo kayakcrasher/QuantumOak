@@ -4,6 +4,7 @@ import (
 	consensuskeeper "github.com/cosmos/cosmos-sdk/x/consensus/keeper"
 	consensustypes "github.com/cosmos/cosmos-sdk/x/consensus/types"
 	"github.com/kayakcrasher/QuantumOak/engine/network"
+	stakingtypes "github.com/kayakcrasher/QuantumOak/engine/staking/types"
 
 	"fmt"
 
@@ -82,6 +83,7 @@ func New(
 	accounts.RegisterInterfaces(registry)
 	authtypes.RegisterInterfaces(registry)
 	banktypes.RegisterInterfaces(registry)
+	stakingtypes.RegisterInterfaces(registry)
 
 	appCodec := codec.NewProtoCodec(registry)
 

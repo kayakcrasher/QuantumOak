@@ -3,6 +3,7 @@ package app
 import (
 	"bytes"
 	"fmt"
+	stakingtypes "github.com/kayakcrasher/QuantumOak/engine/staking/types"
 
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	signing "github.com/cosmos/cosmos-sdk/types/tx/signing"
@@ -202,6 +203,11 @@ func (a *Application) configureTransactions() error {
 	banktypes.RegisterMsgServer(
 		a.MsgServiceRouter(),
 		bankkeeper.NewMsgServerImpl(a.BankKeeper),
+	)
+
+	stakingtypes.RegisterMsgServer(
+		a.MsgServiceRouter(),
+		&stakingMessages{app: a},
 	)
 
 	a.SetAnteHandler(handler)
