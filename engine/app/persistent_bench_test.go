@@ -62,6 +62,11 @@ func BenchmarkPersistentEpoch(b *testing.B) {
 						}
 					}
 
+					write()
+					f.app.CommitMultiStore().Commit()
+
+					ctx, write = root.CacheContext()
+
 					b.StartTimer()
 
 					progress, err := k.ProcessEpoch(
