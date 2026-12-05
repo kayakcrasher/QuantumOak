@@ -1,0 +1,69 @@
+name: Native Protobuf
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'engine/proto/**'
+      - '.github/workflows/protobuf.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  generate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+
+    env:
+      GOMAXPROCS: 2
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: engine/go.mod
+          cache-dependency-path: engine/go.sum
+
+      - name: Install protobuf compiler
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y protobuf-compiler
+
+      - name: Install Go generator
+        working-directory: engine
+        run: |
+          go install github.com/cosmos/gogoproto/protoc-gen-gocosmos
+
+      - name: Resolve SDK schemas
+        working-directory: engine
+        run: |
+          go mod download github.com/cosmos/cosmos-sdk
+          SDK=$(go list -m -f '{{.Dir}}' github.com/cosmos/cosmos-sdk)
+          echo "SDK_PROTO=$SDK/proto" >> "$GITHUB_ENV"
+
+      - name: Generate staking bindings
+        working-directory: engine
+        run: |
+          mkdir -p generated
+          protoc \
+            -I proto \
+            -I "$SDK_PROTO" \
+            --gocosmos_out=plugins=grpc,paths=source_relative:generated \
+            proto/quantumoak/staking/v1/tx.proto
+
+          mkdir -p staking/types
+          cp generated/quantumoak/staking/v1/tx.pb.go staking/types/
+
+          gofmt -w staking/types/tx.pb.go
+
+      - name: Compile generated bindings
+        working-directory: engine
+        run: go test -p 2 ./staking/types
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: qoak-staking-bindings
+          path: engine/staking/types/tx.pb.go
+          if-no-files-found: error
