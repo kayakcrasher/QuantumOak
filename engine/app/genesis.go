@@ -64,6 +64,12 @@ func (a *Application) InitMonetaryGenesis(
 		return nil, fmt.Errorf("initialize epoch clock: %w", err)
 	}
 
+	if err := a.StakingKeeper.InitBootstrapValidators(
+		ctx, req.Validators,
+	); err != nil {
+		return nil, fmt.Errorf("initialize validators: %w", err)
+	}
+
 	return &abci.ResponseInitChain{
 		Validators: req.Validators,
 	}, nil
