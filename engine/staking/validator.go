@@ -68,6 +68,10 @@ func (k Keeper) RegisterValidator(
 		return err
 	}
 
+	if err := k.reserveValidatorSlot(cached); err != nil {
+		return err
+	}
+
 	commit()
 	return nil
 }
