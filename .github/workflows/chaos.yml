@@ -1,0 +1,43 @@
+name: QuantumOak Chaos Lab
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tornado:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+
+    defaults:
+      run:
+        working-directory: engine
+
+    env:
+      CGO_ENABLED: "0"
+      GOMAXPROCS: "2"
+      QOAK_CHAOS: "1"
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: engine/go.mod
+          cache-dependency-path: engine/go.sum
+
+      - name: Operation Tornado
+        run: |
+          set -o pipefail
+          go test -p 2 -v \
+            -run '^TestChaosAbruptTermination$' \
+            -count=5 -timeout=10m \
+            ./app | tee chaos-results.txt
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tornado-results
+          path: engine/chaos-results.txt
