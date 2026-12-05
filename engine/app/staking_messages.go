@@ -150,4 +150,4 @@ func (s stakingMessages) Release(
 	return &types.MsgReleaseResponse{}, nil
 }
 
-var _ types.MsgServer = stakingMessages{}
+var _ types.MsgServer = &stakingMessages{}
