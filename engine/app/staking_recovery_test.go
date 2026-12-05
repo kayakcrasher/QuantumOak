@@ -7,7 +7,7 @@ import (
 	sdkmath "cosmossdk.io/math"
 	dbm "github.com/cosmos/cosmos-db"
 
-	storetypes "github.com/cosmos/cosmos-sdk/store/v2/types"
+	cmtproto "github.com/cometbft/cometbft/proto/tendermint/types"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
 	"github.com/kayakcrasher/QuantumOak/engine/monetary"
@@ -91,9 +91,12 @@ func TestPersistentEpochRecovery(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	restoredRoot := sdk.Context{}.
-		WithGasMeter(storetypes.NewInfiniteGasMeter()).
-		WithMultiStore(restored.CommitMultiStore())
+	restoredRoot := sdk.NewContext(
+		restored.CommitMultiStore(),
+		cmtproto.Header{},
+		false,
+		log.NewNopLogger(),
+	)
 
 	recovered, commit := restoredRoot.CacheContext()
 
