@@ -57,6 +57,13 @@ func (a *Application) InitMonetaryGenesis(
 		&state.Bank,
 	)
 
+	if err := a.StakingKeeper.InitClock(
+		ctx,
+		req.Time.Unix(),
+	); err != nil {
+		return nil, fmt.Errorf("initialize epoch clock: %w", err)
+	}
+
 	return &abci.ResponseInitChain{
 		Validators: req.Validators,
 	}, nil
