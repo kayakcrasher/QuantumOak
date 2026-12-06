@@ -9,6 +9,14 @@ import (
 func (a *Application) EndBlock(
 	ctx sdk.Context,
 ) (sdk.EndBlock, error) {
+	if err := a.StakingKeeper.IngestCommittedVotes(
+		ctx, ctx.VoteInfos(),
+	); err != nil {
+		return sdk.EndBlock{}, fmt.Errorf(
+			"ingest committed votes: %w", err,
+		)
+	}
+
 	progress, err := a.StakingKeeper.AdvanceEpoch(ctx)
 	if err != nil {
 		return sdk.EndBlock{}, fmt.Errorf(
