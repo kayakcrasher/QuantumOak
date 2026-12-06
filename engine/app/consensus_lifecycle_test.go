@@ -154,13 +154,28 @@ func TestPQConsensusActivationLifecycle(t *testing.T) {
 		1,
 	))
 
-	submit(w.ValidatorReady(true))
-
 	f.now = now.Add(
 		time.Duration(monetary.EpochSeconds) * time.Second,
 	)
 
-	result := f.block(t)
+	f.block(t)
+
+	raw, err = w.ValidatorReady(true)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	result := f.block(t, raw)
+
+	if len(result.TxResults) != 1 {
+		t.Fatal("missing readiness result")
+	}
+
+	if result.TxResults[0].Code != 0 {
+		t.Fatal(result.TxResults[0].Log)
+	}
+
+	w.Sequence++
 	h := f.height
 
 	if len(result.ValidatorUpdates) == 0 {
