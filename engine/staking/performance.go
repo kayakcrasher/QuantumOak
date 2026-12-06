@@ -74,6 +74,15 @@ func (k Keeper) RecordValidatorParticipation(
 
 	cached, commit := ctx.CacheContext()
 
+	finalized, err := k.FinalizedPerformanceEpoch(cached)
+	if err != nil {
+		return err
+	}
+
+	if epoch <= finalized {
+		return fmt.Errorf("performance epoch already finalized")
+	}
+
 	record, err := k.ValidatorPerformance(
 		cached, epoch, address,
 	)

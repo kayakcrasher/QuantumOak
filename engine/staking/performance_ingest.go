@@ -119,6 +119,14 @@ func (k Keeper) IngestCommittedVotes(
 		}
 	}
 
+	if enabled && raw != nil && epoch > 0 {
+		if err := k.finalizePerformanceThrough(
+			cached, epoch-1,
+		); err != nil {
+			return err
+		}
+	}
+
 	cursor := PerformanceCursor{
 		Height: height,
 		Epoch:  epoch,
