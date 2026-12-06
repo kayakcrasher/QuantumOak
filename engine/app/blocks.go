@@ -49,6 +49,12 @@ func (a *Application) EndBlock(
 	}
 
 	if enabled {
+		if err := a.StakingKeeper.AdvanceAccountability(ctx); err != nil {
+			return sdk.EndBlock{}, fmt.Errorf(
+				"advance accountability: %w", err,
+			)
+		}
+
 		updates, err := a.StakingKeeper.AdvanceConsensus(ctx)
 		if err != nil {
 			return sdk.EndBlock{}, fmt.Errorf(
