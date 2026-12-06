@@ -204,6 +204,50 @@ func TestPQConsensusActivationLifecycle(t *testing.T) {
 		t.Fatal("unfinished epoch accepted for rewards")
 	}
 
+	accountabilityEpoch, err :=
+		a.StakingKeeper.CompletedAccountabilityEpoch(
+			a.NewContext(true),
+		)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if accountabilityEpoch != 0 {
+		t.Fatalf(
+			"incorrect accountability watermark: %d",
+			accountabilityEpoch,
+		)
+	}
+
+	history, err := a.StakingKeeper.ValidatorAccountability(
+		a.NewContext(true),
+		bootstrap.PubKey().Address(),
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if history.LastEpoch != 0 ||
+		history.AssessedEpochs != 1 ||
+		history.FailedEpochs != 0 ||
+		history.ConsecutiveFailures != 0 ||
+		history.LastStatus != staking.AccountabilityHealthy ||
+		history.MinimumBPS != staking.MinimumParticipationBPS {
+		t.Fatalf("incorrect accountability history: %+v", history)
+	}
+
+	if err := a.StakingKeeper.RequireSettlementReady(
+		a.NewContext(true), 0,
+	); err != nil {
+		t.Fatalf("completed epoch rejected: %v", err)
+	}
+
+	if err := a.StakingKeeper.RequireSettlementReady(
+		a.NewContext(true), 1,
+	); err == nil {
+		t.Fatal("unfinished settlement accepted")
+	}
+
 	raw, err = w.ValidatorReady(true)
 	if err != nil {
 		t.Fatal(err)
