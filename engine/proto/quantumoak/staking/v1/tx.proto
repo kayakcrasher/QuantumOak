@@ -8,6 +8,7 @@ option go_package =
   "github.com/kayakcrasher/QuantumOak/engine/staking/types";
 
 service Msg {
+  rpc ValidatorReady(MsgValidatorReady) returns (MsgValidatorReadyResponse);
   option (cosmos.msg.v1.service) = true;
 
   rpc RegisterPool(MsgRegisterPool)
@@ -83,3 +84,13 @@ message MsgRelease {
 }
 
 message MsgReleaseResponse {}
+
+message MsgValidatorReady {
+  option (cosmos.msg.v1.signer) = "operator";
+
+  string operator = 1;
+  string pool_id = 2;
+  bool ready = 3;
+}
+
+message MsgValidatorReadyResponse {}
