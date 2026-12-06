@@ -52,6 +52,12 @@ func (k Keeper) Release(
 		return Bond{}, errors.New("release epoch not completed")
 	}
 
+	if err := k.GuardCollateralWithdrawal(
+		cached, owner.String(), bond.PoolID,
+	); err != nil {
+		return Bond{}, err
+	}
+
 	coins := sdk.NewCoins(
 		sdk.NewCoin(monetary.BaseDenom, bond.Amount),
 	)
