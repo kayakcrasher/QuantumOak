@@ -13,6 +13,9 @@ func validateStakingMessage(msg sdk.Msg) error {
 	var signer string
 
 	switch m := msg.(type) {
+	case *types.MsgValidatorReady:
+		signer = m.Operator
+
 	case *types.MsgRegisterPool:
 		signer = m.Operator
 

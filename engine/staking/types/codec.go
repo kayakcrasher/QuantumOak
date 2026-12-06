@@ -14,6 +14,7 @@ func RegisterInterfaces(registry codectypes.InterfaceRegistry) {
 		&MsgDelegate{},
 		&MsgUnbond{},
 		&MsgRelease{},
+		&MsgValidatorReady{},
 	)
 
 	msgservice.RegisterMsgServiceDesc(
