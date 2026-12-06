@@ -59,6 +59,12 @@ func (k Keeper) consume(
 		return err
 	}
 
+	if err := k.checkpointPoolWeight(
+		ctx, bond.PoolID, entry.Epoch,
+	); err != nil {
+		return err
+	}
+
 	if err := store.Delete(queueKey(entry)); err != nil {
 		return err
 	}
