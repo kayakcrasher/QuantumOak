@@ -35,7 +35,10 @@ func TestSignedValidatorEnrollment(t *testing.T) {
 	)
 	submitStake(t, f, raw, err)
 
-	consensusKey := cmpq.GenPrivKey()
+	consensusKey, err := cmpq.GenPrivKey()
+	if err != nil {
+		t.Fatal(err)
+	}
 
 	proof, err := wallet.CreateValidatorProof(
 		consensusKey,
