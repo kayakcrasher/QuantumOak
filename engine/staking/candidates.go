@@ -56,6 +56,15 @@ func (k Keeper) ValidatorCandidates(
 			return nil, err
 		}
 
+		ready, err := k.ValidatorReady(ctx, poolID)
+		if err != nil {
+			return nil, err
+		}
+
+		if !ready {
+			power = 0
+		}
+
 		candidates = append(
 			candidates,
 			ValidatorCandidate{

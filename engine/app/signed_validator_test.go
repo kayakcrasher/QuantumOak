@@ -3,6 +3,7 @@ package app
 import (
 	"bytes"
 	"testing"
+	"time"
 
 	sdkmath "cosmossdk.io/math"
 	cmpq "github.com/cometbft/cometbft/crypto/mldsa65"
@@ -87,5 +88,46 @@ func TestSignedValidatorEnrollment(t *testing.T) {
 	)
 	submitStake(t, f, raw, err)
 
-	t.Log("PASS: signed validator enrollment and pledge")
+	f.now = f.now.Add(
+		time.Duration(monetary.EpochSeconds) * time.Second,
+	)
+	f.block(t)
+
+	ctx = f.app.NewContext(true)
+
+	elected, err := f.app.StakingKeeper.ActiveValidators(ctx)
+	if err != nil || len(elected) != 0 {
+		t.Fatal("unready validator elected", err)
+	}
+
+	w.Sequence++
+
+	raw, err = w.ValidatorReady(true)
+	submitStake(t, f, raw, err)
+
+	ctx = f.app.NewContext(true)
+
+	elected, err = f.app.StakingKeeper.ActiveValidators(ctx)
+	if err != nil || len(elected) != 1 {
+		t.Fatal("ready validator not elected", err)
+	}
+
+	if elected[0].PoolID != poolID || elected[0].Power != 100 {
+		t.Fatal("incorrect elected validator")
+	}
+
+	w.Sequence++
+
+	raw, err = w.ValidatorReady(false)
+	submitStake(t, f, raw, err)
+
+	ctx = f.app.NewContext(true)
+
+	elected, err = f.app.StakingKeeper.ActiveValidators(ctx)
+	if err != nil || len(elected) != 0 {
+		t.Fatal("withdrawn validator remains eligible", err)
+	}
+
+	t.Log("PASS: signed readiness and validator elections")
+
 }
