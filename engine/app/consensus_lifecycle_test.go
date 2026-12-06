@@ -160,6 +160,50 @@ func TestPQConsensusActivationLifecycle(t *testing.T) {
 
 	f.block(t)
 
+	// Verify the previous epoch was fully accounted for.
+	performanceCtx := a.NewContext(true)
+
+	finalized, err := a.StakingKeeper.FinalizedPerformanceEpoch(
+		performanceCtx,
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if finalized != 0 {
+		t.Fatalf("expected finalized epoch 0, got %d", finalized)
+	}
+
+	performance, err := a.StakingKeeper.RewardPerformance(
+		performanceCtx,
+		0,
+		bootstrap.PubKey().Address(),
+		10000,
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	expected := uint64(f.height - 1)
+
+	if performance.Expected != expected ||
+		performance.Signed != expected ||
+		performance.Missed != 0 ||
+		performance.ParticipationBPS != 10000 ||
+		!performance.Eligible {
+		t.Fatalf("incorrect finalized performance: %+v", performance)
+	}
+
+	_, err = a.StakingKeeper.RewardPerformance(
+		performanceCtx,
+		1,
+		bootstrap.PubKey().Address(),
+		10000,
+	)
+	if err == nil {
+		t.Fatal("unfinished epoch accepted for rewards")
+	}
+
 	raw, err = w.ValidatorReady(true)
 	if err != nil {
 		t.Fatal(err)
