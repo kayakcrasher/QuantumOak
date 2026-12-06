@@ -69,8 +69,15 @@ func (a *Application) validateTransfer(
 	for _, msg := range msgs {
 		send, ok := msg.(*banktypes.MsgSend)
 
-		if !ok || send == nil {
-			return fmt.Errorf("unsupported transaction message")
+		if !ok {
+			if err := validateStakingMessage(msg); err != nil {
+				return err
+			}
+			continue
+		}
+
+		if send == nil {
+			return fmt.Errorf("invalid transfer")
 		}
 
 		if !send.Amount.IsValid() ||
