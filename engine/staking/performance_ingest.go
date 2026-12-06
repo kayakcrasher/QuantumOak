@@ -37,6 +37,17 @@ func (k Keeper) IngestCommittedVotes(
 		return err
 	}
 
+	enabled, err := k.StakeConsensusEnabled(cached)
+	if err != nil {
+		return err
+	}
+
+	if enabled && raw == nil {
+		if height != 1 || len(votes) != 0 {
+			return fmt.Errorf("missing initial performance cursor")
+		}
+	}
+
 	if raw != nil {
 		var previous PerformanceCursor
 
@@ -60,7 +71,11 @@ func (k Keeper) IngestCommittedVotes(
 			return err
 		}
 
-		if found && len(votes) > 0 {
+		if enabled && !found {
+			return fmt.Errorf("missing historical voting membership")
+		}
+
+		if enabled || found {
 			if err := ValidatePerformanceMembership(
 				snapshot.Members, votes,
 			); err != nil {
