@@ -50,8 +50,12 @@ func SafeConsensusTransition(
 
 	for key, power := range old {
 		if newPower, exists := proposed[key]; exists {
-			oldRetained += power
-			newRetained += newPower
+			shared := power
+			if newPower < shared {
+				shared = newPower
+			}
+			oldRetained += shared
+			newRetained += shared
 		}
 	}
 
