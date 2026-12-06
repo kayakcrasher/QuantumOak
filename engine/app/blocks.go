@@ -57,6 +57,12 @@ func (a *Application) EndBlock(
 		}
 
 		result.ValidatorUpdates = updates
+		if err := a.StakingKeeper.SavePerformanceMembership(
+			ctx,
+		); err != nil {
+			return sdk.EndBlock{}, err
+		}
+
 	}
 
 	return result, nil

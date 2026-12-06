@@ -54,6 +54,20 @@ func (k Keeper) IngestCommittedVotes(
 			return fmt.Errorf("too many committed votes")
 		}
 
+		snapshot, found, err :=
+			k.PreviousPerformanceMembership(cached)
+		if err != nil {
+			return err
+		}
+
+		if found && len(votes) > 0 {
+			if err := ValidatePerformanceMembership(
+				snapshot.Members, votes,
+			); err != nil {
+				return err
+			}
+		}
+
 		seen := make(map[string]bool, len(votes))
 
 		for _, vote := range votes {
