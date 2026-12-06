@@ -83,6 +83,14 @@ func (k Keeper) IngestCommittedVotes(
 			}
 		}
 
+		if enabled {
+			if err := k.recordEpochBlock(
+				cached, previous.Epoch,
+			); err != nil {
+				return err
+			}
+		}
+
 		seen := make(map[string]bool, len(votes))
 
 		for _, vote := range votes {

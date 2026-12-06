@@ -74,6 +74,29 @@ func (k Keeper) RewardEligiblePool(
 
 	result.Assessment = assessment
 
+	bootstrap, err := k.BootstrapValidators(ctx)
+	if err != nil {
+		return result, err
+	}
+
+	for _, member := range bootstrap {
+		if string(member.PublicKey) == string(key.Key) {
+			result.Reason = "bootstrap validator excluded"
+			return result, nil
+		}
+	}
+
+	blocks, err := k.EpochCommittedBlocks(ctx, epoch)
+	if err != nil {
+		return result, err
+	}
+
+	if blocks == 0 ||
+		assessment.Performance.Expected != blocks {
+		result.Reason = "incomplete epoch membership"
+		return result, nil
+	}
+
 	if assessment.WithholdReward ||
 		assessment.Status != AccountabilityHealthy {
 		result.Reason = string(assessment.Status)
