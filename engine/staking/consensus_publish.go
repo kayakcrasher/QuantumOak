@@ -14,11 +14,27 @@ func (k Keeper) AdvanceConsensus(
 ) ([]abci.ValidatorUpdate, error) {
 	cached, commit := ctx.CacheContext()
 
+	if _, err := k.AdvanceEffectiveMembership(cached); err != nil {
+		return nil, err
+	}
+
+	_, pending, err := k.PendingTransition(cached)
+	if err != nil {
+		return nil, err
+	}
+
+	if pending {
+		commit()
+		return nil, nil
+	}
+
 	processing, err := k.ProcessingEpoch(cached)
 	if err != nil {
 		return nil, err
 	}
+
 	if processing != 0 {
+		commit()
 		return nil, nil
 	}
 
@@ -28,14 +44,7 @@ func (k Keeper) AdvanceConsensus(
 	}
 
 	if epoch == 0 {
-		return nil, nil
-	}
-
-	published, found, err := k.PublishedValidators(cached)
-	if err != nil {
-		return nil, err
-	}
-	if found && published.Epoch >= epoch {
+		commit()
 		return nil, nil
 	}
 
@@ -43,29 +52,25 @@ func (k Keeper) AdvanceConsensus(
 	if err != nil {
 		return nil, err
 	}
+
 	if len(selected) == 0 {
+		commit()
 		return nil, nil
 	}
 
-	next, err := k.ConsensusMembers(cached, selected)
+	target, err := k.ConsensusMembers(cached, selected)
 	if err != nil {
 		return nil, err
 	}
 
-	store := k.store.OpenKVStore(cached)
-
-	raw, err := store.Get(submittedSetKey)
+	previous, err := k.EffectiveConsensusMembers(cached)
 	if err != nil {
 		return nil, err
 	}
 
-	var previous []ConsensusMember
-
-	if raw == nil {
-		previous, err = k.BootstrapValidators(cached)
-	} else {
-		err = json.Unmarshal(raw, &previous)
-	}
+	next, reached, err := PlanConsensusTransition(
+		previous, target,
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -75,17 +80,37 @@ func (k Keeper) AdvanceConsensus(
 		return nil, err
 	}
 
-	if _, err := k.PublishValidators(cached); err != nil {
-		return nil, err
+	if len(updates) > 0 {
+		if err := k.ScheduleConsensusTransition(
+			cached, previous, next,
+		); err != nil {
+			return nil, err
+		}
+
+		raw, err := json.Marshal(next)
+		if err != nil {
+			return nil, err
+		}
+
+		if err := k.store.OpenKVStore(cached).
+			Set(submittedSetKey, raw); err != nil {
+			return nil, err
+		}
 	}
 
-	raw, err = json.Marshal(next)
-	if err != nil {
-		return nil, err
-	}
+	if reached {
+		published, found, err :=
+			k.PublishedValidators(cached)
 
-	if err := store.Set(submittedSetKey, raw); err != nil {
-		return nil, err
+		if err != nil {
+			return nil, err
+		}
+
+		if !found || published.Epoch < epoch {
+			if _, err := k.PublishValidators(cached); err != nil {
+				return nil, err
+			}
+		}
 	}
 
 	commit()

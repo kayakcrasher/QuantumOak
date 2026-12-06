@@ -31,7 +31,25 @@ func (a *Application) EndBlock(
 		),
 	)
 
-	return sdk.EndBlock{
+	result := sdk.EndBlock{
 		Events: ctx.EventManager().ABCIEvents(),
-	}, nil
+	}
+
+	enabled, err := a.StakingKeeper.StakeConsensusEnabled(ctx)
+	if err != nil {
+		return sdk.EndBlock{}, err
+	}
+
+	if enabled {
+		updates, err := a.StakingKeeper.AdvanceConsensus(ctx)
+		if err != nil {
+			return sdk.EndBlock{}, fmt.Errorf(
+				"advance consensus: %w", err,
+			)
+		}
+
+		result.ValidatorUpdates = updates
+	}
+
+	return result, nil
 }
