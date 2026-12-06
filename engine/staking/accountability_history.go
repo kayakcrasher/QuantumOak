@@ -51,6 +51,7 @@ func (k Keeper) ValidatorAccountability(
 		result.FailedEpochs > result.AssessedEpochs ||
 		result.ConsecutiveFailures > result.FailedEpochs ||
 		!ValidAccountabilityStatus(result.LastStatus) ||
+		!ValidAccountabilityStatus(result.LastStatus) ||
 		result.MinimumBPS == 0 ||
 		result.MinimumBPS > PerformanceScale {
 		return result, fmt.Errorf("invalid accountability history")
@@ -65,6 +66,12 @@ func (k Keeper) RecordAccountability(
 	address []byte,
 	minimumBPS uint64,
 ) (AccountabilityHistory, error) {
+	if minimumBPS != MinimumParticipationBPS {
+		return AccountabilityHistory{}, fmt.Errorf(
+			"accountability threshold violates protocol policy",
+		)
+	}
+
 	if minimumBPS != MinimumParticipationBPS {
 		return AccountabilityHistory{}, fmt.Errorf(
 			"accountability threshold violates protocol policy",
