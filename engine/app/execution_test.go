@@ -1,6 +1,9 @@
 package app
 
 import (
+	cmpq "github.com/cometbft/cometbft/crypto/mldsa65"
+	cmtproto "github.com/cometbft/cometbft/proto/tendermint/types"
+
 	"encoding/json"
 	"testing"
 	"time"
@@ -141,12 +144,58 @@ func coins(atoms int64) sdk.Coins {
 	)
 }
 
+func (f *executionFixture) committedVotes(
+	t testing.TB,
+) []abci.VoteInfo {
+	t.Helper()
+
+	if f.height == 0 {
+		return nil
+	}
+
+	ctx := f.app.NewContext(true)
+
+	enabled, err := f.app.StakingKeeper.StakeConsensusEnabled(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if !enabled {
+		return nil
+	}
+
+	members, err := f.app.StakingKeeper.EffectiveConsensusMembers(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	votes := make([]abci.VoteInfo, 0, len(members))
+
+	for _, member := range members {
+		key, err := cmpq.NewPubKeyFromBytes(member.PublicKey)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		votes = append(votes, abci.VoteInfo{
+			Validator: abci.Validator{
+				Address: key.Address(),
+				Power:   member.Power,
+			},
+			BlockIdFlag: cmtproto.BlockIDFlagCommit,
+		})
+	}
+
+	return votes
+}
+
 func (f *executionFixture) block(
 	t testing.TB,
 	transactions ...[]byte,
 ) *abci.ResponseFinalizeBlock {
 	t.Helper()
 
+	votes := f.committedVotes(t)
 	f.height++
 	f.now = f.now.Add(5 * time.Second)
 
@@ -155,6 +204,9 @@ func (f *executionFixture) block(
 			Height: f.height,
 			Time:   f.now,
 			Txs:    transactions,
+			DecidedLastCommit: abci.CommitInfo{
+				Votes: votes,
+			},
 		},
 	)
 
