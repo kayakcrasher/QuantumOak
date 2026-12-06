@@ -49,6 +49,17 @@ func (k Keeper) ConsensusCollateralLocked(
 		}
 	}
 
+	effective, err := k.EffectiveConsensusMembers(ctx)
+	if err != nil {
+		return false, err
+	}
+
+	for _, member := range effective {
+		if bytes.Equal(member.PublicKey, key.Key) {
+			return true, nil
+		}
+	}
+
 	pending, found, err := k.PendingTransition(ctx)
 	if err != nil {
 		return false, err
