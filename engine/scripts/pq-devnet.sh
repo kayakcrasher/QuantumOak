@@ -121,3 +121,6 @@ PY
 python scripts/verify-devnet.py
 
 python scripts/verify-transfer.py
+
+go build -p 2 -o "$BIN/qoak-query" ./cmd/qoak-query
+python scripts/verify-balances.py

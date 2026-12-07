@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"flag"
 	"fmt"
+	"os"
 
 	sdklog "cosmossdk.io/log/v2"
 	dbm "github.com/cosmos/cosmos-db"
@@ -68,5 +69,24 @@ func main() {
 		panic(err)
 	}
 
+	senderID, err := wallet.DescribeIdentity(key.PubKey())
+	if err != nil {
+		panic(err)
+	}
+
+	recipientID, err := wallet.DescribeIdentity(recipient.PubKey())
+	if err != nil {
+		panic(err)
+	}
+
+	if err := os.WriteFile(
+		"/tmp/qoak-logs/accounts.txt",
+		[]byte(senderID.Address+"\n"+recipientID.Address+"\n"),
+		0600,
+	); err != nil {
+		panic(err)
+	}
+
 	fmt.Print(hex.EncodeToString(tx))
+
 }
