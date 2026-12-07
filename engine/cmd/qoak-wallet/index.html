@@ -146,11 +146,14 @@ let busy = false;
 
 let pendingPhrase = '';
 let recoveryMode = '';
+let acknowledged = false;
 
 const normalize = value =>
  value.trim().split(/\\s+/).join(' ');
 
 function clearRecovery(){
+ acknowledged=false;
+ el('confirm').textContent='Confirm wallet';
  pendingPhrase='';
  recoveryMode='';
  el('words').replaceChildren();
@@ -194,6 +197,9 @@ async function beginRecovery(mode){
   el('recovery-title').textContent=
    mode==='create'?'Write down your 24 words':'Restore wallet';
 
+  el('phrase').hidden=mode==='create';
+  el('confirm').textContent=mode==='create'?
+   'I have written down my words':'Restore wallet';
   el('login').hidden=true;
   el('recovery').hidden=false;
  }catch(error){
@@ -213,13 +219,16 @@ async function access(action){
 
  try{
   const recovery=action!=='unlock';
-  const phrase=recovery?normalize(el('phrase').value):'';
+  const phrase=action==='create'?pendingPhrase:
+   recovery?normalize(el('phrase').value):'';
 
   if(recovery && phrase.split(' ').length!==24)
    throw new Error('24 words required');
 
-  if(action==='create' && phrase!==pendingPhrase)
-   throw new Error('Recovery words do not match');
+  if(recovery && new TextEncoder().encode(
+   el('new-password').value
+  ).length<12)
+   throw new Error('Password requires at least 12 bytes');
 
   const password=recovery?
    el('new-password').value:el('password').value;
@@ -255,7 +264,19 @@ async function access(action){
 el('unlock').onclick=()=>access('unlock');
 el('create').onclick=()=>beginRecovery('create');
 el('restore').onclick=()=>beginRecovery('restore');
-el('confirm').onclick=()=>access(recoveryMode);
+el('confirm').onclick=()=>{
+ if(busy)return;
+
+ if(recoveryMode==='create' && !acknowledged){
+  acknowledged=true;
+  el('message').textContent=
+   'Final chance: write down your 24 words. QuantumOak cannot recover your keys.';
+  el('confirm').textContent='Create wallet permanently';
+  return;
+ }
+
+ access(recoveryMode);
+};
 el('cancel').onclick=()=>{
  if(busy)return;
  clearRecovery();
