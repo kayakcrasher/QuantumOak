@@ -185,6 +185,8 @@ func New(
 		return nil, fmt.Errorf("configure transactions: %w", err)
 	}
 
+	application.configureQueries()
+
 	base.SetEndBlocker(application.EndBlock)
 
 	base.MountKVStores(keys)
