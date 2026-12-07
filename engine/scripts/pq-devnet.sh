@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 
 set -uo pipefail
+set -o errexit
 
 BIN=/tmp/qoak-bin
 LOG=/tmp/qoak-logs
@@ -27,11 +28,11 @@ func main() {
 }
 GO
 
-PUB="$(go run "$ROOT/keygen.go")" || false
+PUB="$(go run "$ROOT/keygen.go")"
 
 "$BIN/qoak-init" \
     -home "$A" \
-    -public-key "$PUB" || false
+    -public-key "$PUB"
 
 ID="$("$BIN/consensus" show-node-id --home "$A")"
 
@@ -41,10 +42,10 @@ HASH="$(sha256sum "$A/config/genesis.json" | cut -d' ' -f1)"
     -home "$B" \
     -join "$A/config/genesis.json" \
     -checksum "$HASH" \
-    -peers "$ID@127.0.0.1:26656" || false
+    -peers "$ID@127.0.0.1:26656"
 
 cmp "$A/config/genesis.json" \
-    "$B/config/genesis.json" || false
+    "$B/config/genesis.json"
 
 python - "$A" "$B" <<'PY'
 import sys
@@ -131,3 +132,5 @@ for attempt in range(45):
 else:
     raise RuntimeError("Devnet synchronization failed")
 PY
+
+python scripts/verify-devnet.py
