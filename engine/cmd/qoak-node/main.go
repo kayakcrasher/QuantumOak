@@ -35,11 +35,7 @@ func run() error {
 		"tcp://127.0.0.1:26658",
 		"Local ABCI listener",
 	)
-	abciAddress := flag.String(
-		"abci",
-		"tcp://127.0.0.1:26658",
-		"Local ABCI listener",
-	)
+
 	flag.Parse()
 
 	data := filepath.Join(*root, "application")
