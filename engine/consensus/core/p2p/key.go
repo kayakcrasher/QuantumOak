@@ -7,7 +7,7 @@ import (
 	"os"
 
 	"github.com/cometbft/cometbft/crypto"
-	"github.com/cometbft/cometbft/crypto/ed25519"
+	"github.com/cometbft/cometbft/crypto/mldsa65"
 	cmtjson "github.com/cometbft/cometbft/libs/json"
 	cmtos "github.com/cometbft/cometbft/libs/os"
 )
@@ -56,7 +56,10 @@ func LoadOrGenNodeKey(filePath string) (*NodeKey, error) {
 		return nodeKey, nil
 	}
 
-	privKey := ed25519.GenPrivKey()
+	privKey, err := mldsa65.GenPrivKey()
+	if err != nil {
+		return nil, err
+	}
 	nodeKey := &NodeKey{
 		PrivKey: privKey,
 	}
@@ -79,6 +82,11 @@ func LoadNodeKey(filePath string) (*NodeKey, error) {
 	if err != nil {
 		return nil, err
 	}
+	if nodeKey.PrivKey == nil ||
+		nodeKey.PrivKey.Type() != mldsa65.KeyType {
+		return nil, fmt.Errorf("QOAK requires ML-DSA-65 peer keys")
+	}
+
 	return nodeKey, nil
 }
 
