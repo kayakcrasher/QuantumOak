@@ -1,0 +1,72 @@
+name: QuantumOak Node Kit
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [linux, windows, darwin]
+        arch: [amd64, arm64]
+
+    env:
+      CGO_ENABLED: "0"
+      GOMAXPROCS: "2"
+
+    defaults:
+      run:
+        working-directory: engine
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: engine/go.mod
+          cache-dependency-path: engine/go.sum
+
+      - name: Verify monetary initializer
+        run: |
+          grep -q 'AppState:' cmd/qoak-init/main.go
+          grep -q 'network.ChainID' cmd/qoak-init/main.go
+          go mod verify
+
+      - name: Build node kit
+        env:
+          GOOS: ${{ matrix.os }}
+          GOARCH: ${{ matrix.arch }}
+        run: |
+          mkdir -p dist
+
+          EXT=""
+          if [ "$GOOS" = "windows" ]; then
+            EXT=".exe"
+          fi
+
+          go build -p 2 -trimpath \
+            -o "dist/qoak-init$EXT" ./cmd/qoak-init
+
+          go build -p 2 -trimpath \
+            -o "dist/qoak-node$EXT" ./cmd/qoak-node
+
+          go build -p 2 -trimpath \
+            -o "dist/cometbft$EXT" \
+            github.com/cometbft/cometbft/cmd/cometbft
+
+          cd dist
+          sha256sum qoak-init* qoak-node* cometbft* \
+            > SHA256SUMS.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: qoak-node-${{ matrix.os }}-${{ matrix.arch }}
+          path: engine/dist/
+          retention-days: 30
