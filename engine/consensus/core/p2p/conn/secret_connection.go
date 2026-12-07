@@ -15,15 +15,15 @@ import (
 	"time"
 
 	gogotypes "github.com/cosmos/gogoproto/types"
-	"github.com/oasisprotocol/curve25519-voi/primitives/merlin"
+
 	"golang.org/x/crypto/chacha20poly1305"
 	"golang.org/x/crypto/curve25519"
 	"golang.org/x/crypto/hkdf"
 	"golang.org/x/crypto/nacl/box"
 
 	"github.com/cometbft/cometbft/crypto"
-	"github.com/cometbft/cometbft/crypto/ed25519"
 	cryptoenc "github.com/cometbft/cometbft/crypto/encoding"
+	"github.com/cometbft/cometbft/crypto/mldsa65"
 	"github.com/cometbft/cometbft/libs/async"
 	"github.com/cometbft/cometbft/libs/protoio"
 	cmtsync "github.com/cometbft/cometbft/libs/sync"
@@ -101,47 +101,33 @@ type SecretConnection struct {
 // Caller should call conn.Close()
 // See docs/sts-final.pdf for more information.
 func MakeSecretConnection(conn io.ReadWriteCloser, locPrivKey crypto.PrivKey) (*SecretConnection, error) {
-	locPubKey := locPrivKey.PubKey()
+	key, ok := locPrivKey.(mldsa65.PrivKey)
+	if !ok || len(key.Bytes()) != mldsa65.PrivKeySize {
+		conn.Close()
+		return nil, errors.New("QOAK requires ML-DSA-65 identity")
+	}
 
-	// Generate ephemeral keys for perfect forward secrecy.
-	locEphPub, locEphPriv := genEphKeys()
+	locPubKey := key.PubKey()
 
-	// Write local ephemeral pubkey and receive one too.
-	// NOTE: every 32-byte string is accepted as a Curve25519 public key (see
-	// DJB's Curve25519 paper: http://cr.yp.to/ecdh/curve25519-20060209.pdf)
-	remEphPub, err := shareEphPubKey(conn, locEphPub)
+	session, err := establishPQSession(conn)
 	if err != nil {
 		return nil, err
 	}
 
-	// Sort by lexical order.
-	loEphPub, hiEphPub := sort32(locEphPub, remEphPub)
+	recvSecret := session.recv
+	sendSecret := session.send
 
-	transcript := merlin.NewTranscript("TENDERMINT_SECRET_CONNECTION_TRANSCRIPT_HASH")
+	localChallenge := append(
+		session.challenge[:], byte(0),
+	)
+	remoteChallenge := append(
+		session.challenge[:], byte(1),
+	)
 
-	transcript.AppendMessage(labelEphemeralLowerPublicKey, loEphPub[:])
-	transcript.AppendMessage(labelEphemeralUpperPublicKey, hiEphPub[:])
-
-	// Check if the local ephemeral public key was the least, lexicographically
-	// sorted.
-	locIsLeast := bytes.Equal(locEphPub[:], loEphPub[:])
-
-	// Compute common diffie hellman secret using X25519.
-	dhSecret, err := computeDHSecret(remEphPub, locEphPriv)
-	if err != nil {
-		return nil, err
+	if !session.least {
+		localChallenge, remoteChallenge =
+			remoteChallenge, localChallenge
 	}
-
-	transcript.AppendMessage(labelDHSecret, dhSecret[:])
-
-	// Generate the secret used for receiving, sending, challenge via HKDF-SHA2
-	// on the transcript state (which itself also uses HKDF-SHA2 to derive a key
-	// from the dhSecret).
-	recvSecret, sendSecret := deriveSecrets(dhSecret, locIsLeast)
-
-	const challengeSize = 32
-	var challenge [challengeSize]byte
-	transcript.ExtractBytes(challenge[:], labelSecretConnectionMac)
 
 	sendAead, err := chacha20poly1305.New(sendSecret[:])
 	if err != nil {
@@ -168,7 +154,7 @@ func MakeSecretConnection(conn io.ReadWriteCloser, locPrivKey crypto.PrivKey) (*
 	}
 
 	// Sign the challenge bytes for authentication.
-	locSignature, err := signChallenge(&challenge, locPrivKey)
+	locSignature, err := locPrivKey.Sign(localChallenge)
 	if err != nil {
 		return nil, err
 	}
@@ -180,10 +166,10 @@ func MakeSecretConnection(conn io.ReadWriteCloser, locPrivKey crypto.PrivKey) (*
 	}
 
 	remPubKey, remSignature := authSigMsg.Key, authSigMsg.Sig
-	if _, ok := remPubKey.(ed25519.PubKey); !ok {
-		return nil, fmt.Errorf("expected ed25519 pubkey, got %T", remPubKey)
+	if _, ok := remPubKey.(mldsa65.PubKey); !ok {
+		return nil, fmt.Errorf("expected ML-DSA-65 pubkey, got %T", remPubKey)
 	}
-	if !remPubKey.VerifySignature(challenge[:], remSignature) {
+	if !remPubKey.VerifySignature(remoteChallenge, remSignature) {
 		return nil, errors.New("challenge verification failed")
 	}
 
@@ -233,8 +219,7 @@ func (sc *SecretConnection) Write(data []byte) (n int, err error) {
 			return n, err
 		}
 	}
-	sc.connWriter.Flush()
-	return n, err
+	return n, sc.connWriter.Flush()
 }
 
 // CONTRACT: data smaller than dataMaxSize is read atomically.
@@ -424,7 +409,7 @@ func shareAuthSignature(sc io.ReadWriter, pubKey crypto.PubKey, signature []byte
 		},
 		func(_ int) (val any, abort bool, err error) {
 			var pba tmp2p.AuthSigMessage
-			_, err = protoio.NewDelimitedReader(sc, 1024*1024).ReadMsg(&pba)
+			_, err = protoio.NewDelimitedReader(sc, 8192).ReadMsg(&pba)
 			if err != nil {
 				return nil, true, err // abort
 			}
