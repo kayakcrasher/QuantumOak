@@ -345,6 +345,128 @@ func TestPQConsensusActivationLifecycle(t *testing.T) {
 		t.Fatal("scheduled membership not activated at H+2")
 	}
 
+	// Allow stake-backed membership to become effective.
+	joined := false
+
+	for i := 0; i < 128; i++ {
+		f.block(t)
+
+		members, err := a.StakingKeeper.EffectiveConsensusMembers(
+			a.NewContext(true),
+		)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		for _, member := range members {
+			if bytes.Equal(member.PublicKey, newKey) {
+				joined = true
+			}
+		}
+
+		if joined {
+			break
+		}
+	}
+
+	if !joined {
+		t.Fatal("stake-backed validator failed to join")
+	}
+
+	// Enter a complete earning epoch.
+	f.now = now.Add(
+		2 * time.Duration(monetary.EpochSeconds) * time.Second,
+	)
+	f.block(t)
+
+	for i := 0; i < 16; i++ {
+		f.block(t)
+	}
+
+	ctx = a.NewContext(true)
+
+	beforeSupply := a.BankKeeper.GetSupply(
+		ctx, monetary.BaseDenom,
+	).Amount
+
+	beforeBalance := a.BankKeeper.GetBalance(
+		ctx, f.sender, monetary.BaseDenom,
+	).Amount
+
+	// Finalize the earning epoch.
+	f.now = now.Add(
+		3 * time.Duration(monetary.EpochSeconds) * time.Second,
+	)
+
+	f.block(t)
+
+	for i := 0; i < 16; i++ {
+		f.block(t)
+	}
+
+	ctx = a.NewContext(true)
+
+	afterSupply := a.BankKeeper.GetSupply(
+		ctx, monetary.BaseDenom,
+	).Amount
+
+	afterBalance := a.BankKeeper.GetBalance(
+		ctx, f.sender, monetary.BaseDenom,
+	).Amount
+
+	expectedReward, err := monetary.EpochIssuance(
+		beforeSupply,
+		sdkmath.NewInt(100*monetary.AtomsPerQOAK),
+		staking.ProtocolRewardBPS,
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if !expectedReward.IsPositive() {
+		t.Fatal("expected positive issuance")
+	}
+
+	if !afterSupply.Sub(beforeSupply).Equal(expectedReward) {
+		t.Fatalf("incorrect issuance: got %s want %s",
+			afterSupply.Sub(beforeSupply), expectedReward)
+	}
+
+	if !afterBalance.Sub(beforeBalance).Equal(expectedReward) {
+		t.Fatal("earned reward did not reach wallet")
+	}
+
+	state, err := a.StakingKeeper.SettlementState(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if state.Epoch != 3 || state.Started {
+		t.Fatalf("settlement incomplete: %+v", state)
+	}
+
+	// Additional blocks must not repeat the payment.
+	for i := 0; i < 16; i++ {
+		f.block(t)
+	}
+
+	ctx = a.NewContext(true)
+
+	if !a.BankKeeper.GetSupply(
+		ctx, monetary.BaseDenom,
+	).Amount.Equal(afterSupply) {
+		t.Fatal("duplicate monetary issuance")
+	}
+
+	if !a.BankKeeper.GetBalance(
+		ctx, f.sender, monetary.BaseDenom,
+	).Amount.Equal(afterBalance) {
+		t.Fatal("duplicate wallet reward")
+	}
+
+	t.Logf("Native QOAK reward verified: %s atoms",
+		expectedReward.String())
+
 	t.Logf("Verified PQ membership lifecycle: %d -> %d",
 		h, h+2)
 }

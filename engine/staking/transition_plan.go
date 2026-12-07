@@ -38,6 +38,17 @@ func PlanConsensusTransition(
 
 	budget := (total - 1) / 3
 
+	admitted, _, err := StageConsensusTransition(
+		previous, target,
+	)
+	if err != nil {
+		return nil, false, err
+	}
+
+	if len(admitted) > len(previous) {
+		return admitted, false, nil
+	}
+
 	for i, member := range current {
 		goal := desired[string(member.PublicKey)]
 
