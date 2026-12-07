@@ -30,6 +30,11 @@ func run() error {
 		filepath.Join(home, ".quantumoak", "monetary-devnet-1"),
 		"QuantumOak node directory",
 	)
+	abciAddress := flag.String(
+		"abci",
+		"tcp://127.0.0.1:26658",
+		"Local ABCI listener",
+	)
 	flag.Parse()
 
 	data := filepath.Join(*root, "application")
@@ -54,7 +59,7 @@ func run() error {
 	}
 
 	server, err := abciserver.NewServer(
-		"tcp://127.0.0.1:26658",
+		*abciAddress,
 		"socket",
 		sdkserver.NewCometABCIWrapper(application),
 	)
@@ -70,7 +75,7 @@ func run() error {
 	fmt.Println("QUANTUMOAK NATIVE ENGINE")
 	fmt.Println("Chain:", network.ChainID)
 	fmt.Println("State:", data)
-	fmt.Println("ABCI: 127.0.0.1:26658")
+	fmt.Println("ABCI:", *abciAddress)
 	fmt.Println("Awaiting consensus engine")
 
 	signals := make(chan os.Signal, 1)
