@@ -2,8 +2,10 @@ package main
 
 import (
 	_ "embed"
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	qrcode "github.com/skip2/go-qrcode"
 	"log"
 	"net/http"
 	"sync"
@@ -103,7 +105,21 @@ func main() {
 		}
 
 		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(identity)
+		png, err := qrcode.Encode(
+			identity.Address, qrcode.Medium, 256,
+		)
+		if err != nil {
+			http.Error(w, "QR generation failed", 500)
+			return
+		}
+
+		json.NewEncoder(w).Encode(struct {
+			wallet.PublicIdentity
+			QR string `json:"qr"`
+		}{
+			PublicIdentity: identity,
+			QR:             base64.StdEncoding.EncodeToString(png),
+		})
 	})
 
 	handler := http.HandlerFunc(func(
@@ -119,7 +135,7 @@ func main() {
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		w.Header().Set("Referrer-Policy", "no-referrer")
 		w.Header().Set("Content-Security-Policy",
-			"default-src 'none'; script-src 'unsafe-inline'; "+
+			"default-src 'none'; img-src data:; script-src 'unsafe-inline'; "+
 				"style-src 'unsafe-inline'; connect-src 'self'; "+
 				"frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
 

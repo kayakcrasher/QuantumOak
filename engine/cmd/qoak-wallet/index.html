@@ -352,6 +352,8 @@ async function access(action){
 
   clearRecovery();
   el('address').textContent=identity.address;
+  el('receive-qr').src='data:image/png;base64,'+identity.qr;
+  el('receive-qr').hidden=false;
   el('chain').textContent=identity.chain_id;
   el('login').hidden=true;
   el('dashboard').hidden=false;
@@ -413,6 +415,8 @@ el('copy').onclick=async()=>{
 };
 
 el('lock').onclick=()=>{
+ el('receive-qr').hidden=true;
+ el('receive-qr').removeAttribute('src');
  el('sending').hidden=true;
  el('recipient').value='';
  el('amount').value='';
