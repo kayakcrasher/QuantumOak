@@ -191,10 +191,11 @@ input:focus,textarea:focus{
 
 <section id="dashboard" hidden>
  <div class="card">
-  <span class="badge">Network disconnected</span>
+  <span class="badge" id="node-status">Network disconnected</span>
   <p class="eyebrow">AVAILABLE BALANCE</p>
-  <div class="balance">— QOAK</div>
-  <small>Connect a node to retrieve your balance.</small>
+  <div class="balance" id="live-balance">— QOAK</div>
+  <small id="balance-note">Awaiting node</small>
+<button class="secondary" id="refresh-balance">Refresh balance</button>
   <div class="actions">
    <button id="send">↗ Send</button>
    <button id="receive">↓ Receive</button>
@@ -210,24 +211,14 @@ input:focus,textarea:focus{
  <p>Connect to a node to enable transfers.</p>
  <button disabled>Review transaction</button>
 </div>
-<div class="card" id="sending" hidden>
- <h2>Send QOAK</h2>
- <label>Recipient</label>
- <input id="recipient" placeholder="qoak1..." autocomplete="off">
- <label>Amount</label>
- <input id="amount" inputmode="decimal" placeholder="0.00000000 QOAK">
- <p>Connect to a node to enable transfers.</p>
- <button disabled>Review transaction</button>
-</div>
+
 <div class="card" id="receiving" hidden>
   <h3>Receiving address</h3>
   <div class="address" id="address"></div>
   <div class="qr-frame">
  <img id="receive-qr" alt="Receiving address QR code" hidden>
 </div>
-<div class="qr-frame">
- <img id="receive-qr" alt="Receiving address QR code" hidden>
-</div>
+
 <button id="copy">Copy address</button>
  </div>
  <div class="card">
@@ -357,6 +348,7 @@ async function access(action){
   el('chain').textContent=identity.chain_id;
   el('login').hidden=true;
   el('dashboard').hidden=false;
+  refreshBalance();
   el('message').textContent='';
  }catch(error){
   el('message').textContent=error.message;
@@ -393,10 +385,7 @@ el('send').onclick=()=>{
  el('receiving').hidden=true;
  el('sending').hidden=false;
 };
-el('send').onclick=()=>{
- el('receiving').hidden=true;
- el('sending').hidden=false;
-};
+
 el('receive').onclick=()=>{
  el('sending').hidden=true;
  el('sending').hidden=true;
@@ -415,6 +404,7 @@ el('copy').onclick=async()=>{
 };
 
 el('lock').onclick=()=>{
+ balanceRequest++;
  el('receive-qr').hidden=true;
  el('receive-qr').removeAttribute('src');
  el('sending').hidden=true;
@@ -430,6 +420,53 @@ el('lock').onclick=()=>{
  el('login').hidden=false;
  el('message').textContent='Wallet locked';
 };
+
+let balanceRequest = 0;
+
+async function refreshBalance(){
+ const requestID = ++balanceRequest;
+ const address = el('address').textContent;
+
+ if(!address || el('dashboard').hidden)return;
+
+ el('node-status').textContent='Connecting';
+ el('live-balance').textContent='— QOAK';
+
+ try{
+  const response=await fetch(
+   '/api/balance?address='+encodeURIComponent(address),
+   {cache:'no-store'}
+  );
+
+  if(!response.ok)throw new Error('Node unavailable');
+
+  const data=await response.json();
+
+  if(requestID!==balanceRequest ||
+     el('dashboard').hidden ||
+     el('address').textContent!==address)return;
+
+  const atoms=BigInt(data.atoms);
+  const whole=atoms/100000000n;
+  const fraction=(atoms%100000000n)
+   .toString().padStart(8,'0');
+
+  el('live-balance').textContent=
+   whole.toString()+'.'+fraction+' QOAK';
+
+  el('node-status').textContent='Node connected';
+  el('balance-note').textContent='Trusted node balance';
+ }catch{
+  if(requestID!==balanceRequest)return;
+
+  el('node-status').textContent='Node unavailable';
+  el('live-balance').textContent='— QOAK';
+  el('balance-note').textContent='Balance unavailable';
+ }
+}
+
+el('refresh-balance').onclick=refreshBalance;
+
 </script>
 </body>
 </html>

@@ -4,6 +4,7 @@ import (
 	_ "embed"
 	"encoding/base64"
 	"encoding/json"
+	"flag"
 	"fmt"
 	qrcode "github.com/skip2/go-qrcode"
 	"log"
@@ -20,6 +21,12 @@ var page []byte
 const host = "127.0.0.1:8787"
 
 func main() {
+	rpc := flag.String(
+		"rpc", "http://127.0.0.1:26657",
+		"Trusted QuantumOak node RPC",
+	)
+	flag.Parse()
+
 	path, err := wallet.DefaultWalletPath()
 	if err != nil {
 		log.Print(err)
@@ -29,6 +36,7 @@ func main() {
 	var mu sync.Mutex
 
 	mux := http.NewServeMux()
+	mux.HandleFunc("GET /api/balance", balanceHandler(*rpc))
 
 	mux.HandleFunc("GET /", func(
 		w http.ResponseWriter, r *http.Request,
