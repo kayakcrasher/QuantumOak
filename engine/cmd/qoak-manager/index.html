@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QuantumOak Grove</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark}
+body{
+ margin:0;background:#091510;color:#e1e9df;
+ font:15px system-ui,sans-serif
+}
+header{
+ padding:24px;border-bottom:1px solid #294335;
+ display:flex;align-items:center;gap:14px
+}
+.logo{font-size:38px;color:#c8ac72}
+h1,h2,p{margin:0}
+small,p{color:#9db3a3}
+main{max-width:850px;margin:auto;padding:24px}
+.panel{
+ background:linear-gradient(135deg,#193729,#10251b);
+ border:1px solid #355443;border-radius:18px;
+ padding:26px;margin-bottom:18px
+}
+h2{font-size:25px;margin-bottom:12px}
+.tag{
+ color:#d6ba80;font-size:11px;
+ letter-spacing:2px;margin-bottom:15px
+}
+button{
+ width:100%;border:0;border-radius:10px;
+ padding:15px;background:#c8ac72;color:#14251b;
+ font-size:16px;font-weight:700;cursor:pointer
+}
+button:disabled{opacity:.4;cursor:default}
+input{width:100%;margin:18px 0}
+input[type=checkbox]{width:auto;margin:0}
+label{display:block;margin:15px 0;color:#c1d0c3}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.metric{font-size:24px;margin-top:12px}
+#message{margin-top:16px;overflow-wrap:anywhere}
+#home{overflow-wrap:anywhere;font-size:12px}
+footer{color:#829889;font-size:12px;padding:12px}
+</style>
+</head>
+<body>
+<header>
+ <div class="logo">&#127795;</div>
+ <div>
+  <h1>QuantumOak</h1>
+  <small>GROVE NODE MANAGER</small>
+ </div>
+</header>
+
+<main>
+ <section class="panel">
+  <div class="tag">NETWORK ENROLLMENT</div>
+  <h2 id="heading">Join the Grove</h2>
+  <p>Set up your independent QuantumOak node.</p>
+
+  <div id="setup">
+   <input id="bundle" type="file" accept=".qoak">
+   <label>
+    <input id="trusted" type="checkbox">
+    I obtained this bundle from a trusted organizer.
+   </label>
+   <button id="join" disabled>Enroll Node</button>
+  </div>
+
+  <p id="message"></p>
+ </section>
+
+ <div class="grid">
+  <section class="panel">
+   <small>Enrollment</small>
+   <div class="metric" id="status">Checking</div>
+  </section>
+  <section class="panel">
+   <small>Consensus controls</small>
+   <div class="metric">Pending</div>
+  </section>
+ </div>
+
+ <section class="panel">
+  <div class="tag">YOUR NODE</div>
+  <p>Node type: Oak — Full Node</p>
+  <p>Independent local keys</p>
+  <p id="home"></p>
+ </section>
+
+ <footer>
+  Experimental testnet software.
+  Enrollment does not start consensus.
+ </footer>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+let enrolled = false;
+let busy = false;
+
+function updateButton(){
+ $("join").disabled = busy || enrolled ||
+  !$("bundle").files.length || !$("trusted").checked;
+}
+
+async function refresh(){
+ const response = await fetch("/api/status");
+ if(!response.ok) throw Error("Manager unavailable");
+
+ const data = await response.json();
+ enrolled = data.enrolled;
+ $("home").textContent = data.home;
+ $("status").textContent = enrolled ? "Enrolled" : "Not enrolled";
+ $("heading").textContent = enrolled ? "Welcome to the Grove" : "Join the Grove";
+ $("setup").hidden = enrolled;
+ updateButton();
+}
+
+$("bundle").onchange = updateButton;
+$("trusted").onchange = updateButton;
+
+$("join").onclick = async () => {
+ busy = true;
+ updateButton();
+ $("message").textContent = "Preparing your node...";
+
+ try {
+  const response = await fetch("/api/enroll", {
+   method:"POST",
+   headers:{"Content-Type":"application/octet-stream"},
+   body:$("bundle").files[0]
+  });
+
+  if(!response.ok) throw Error(await response.text());
+
+  $("message").textContent =
+   "Node enrolled successfully. Consensus has not been started.";
+
+  await refresh();
+ } catch(error){
+  $("message").textContent = error.message;
+ } finally {
+  busy = false;
+  updateButton();
+ }
+};
+
+refresh().catch(error => {
+ $("message").textContent = error.message;
+});
+</script>
+</body>
+</html>

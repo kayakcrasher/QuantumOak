@@ -70,11 +70,14 @@ jobs:
           go build -p 2 -trimpath \
             -o "dist/qoak-bundle$EXT" ./cmd/qoak-bundle
 
+          go build -p 2 -trimpath \
+            -o "dist/qoak-manager$EXT" ./cmd/qoak-manager
+
           cp ../docs/NODE-KIT.md dist/README.md
           cp consensus/core/LICENSE dist/CONSENSUS-LICENSE
 
           cd dist
-          sha256sum qoak-init* qoak-node* cometbft* qoak-query* qoak-manifest* qoak-bundle* \
+          sha256sum qoak-init* qoak-node* cometbft* qoak-query* qoak-manifest* qoak-bundle* qoak-manager* \
             > SHA256SUMS.txt
 
       - uses: actions/upload-artifact@v4
