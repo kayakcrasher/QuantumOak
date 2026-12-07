@@ -3,6 +3,7 @@ package main
 import (
 	"flag"
 	"fmt"
+	sdkserver "github.com/cosmos/cosmos-sdk/server"
 	"log"
 	"os"
 	"os/signal"
@@ -55,7 +56,7 @@ func run() error {
 	server, err := abciserver.NewServer(
 		"tcp://127.0.0.1:26658",
 		"socket",
-		application,
+		sdkserver.NewCometABCIWrapper(application),
 	)
 	if err != nil {
 		return err
