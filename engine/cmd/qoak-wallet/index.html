@@ -55,6 +55,23 @@ button:disabled{opacity:.45;cursor:default}
 #message{min-height:24px;color:#dfc58c}
 [hidden]{display:none!important}
 footer{text-align:center;margin-top:30px;font-size:12px;color:#829988}
+
+textarea{
+ width:100%;padding:15px;margin-top:14px;
+ border:1px solid #42604a;border-radius:12px;
+ background:#101f17;color:white;font:inherit;
+ resize:vertical
+}
+.words{
+ display:grid;grid-template-columns:repeat(3,1fr);
+ gap:6px;margin:16px 0
+}
+.word{
+ background:#101f17;border-radius:8px;
+ padding:9px 6px;font-size:13px;
+ overflow-wrap:anywhere
+}
+.word small{color:#dfc58c;margin-right:5px}
 </style>
 </head>
 <body>
@@ -70,13 +87,30 @@ footer{text-align:center;margin-top:30px;font-size:12px;color:#829988}
 <section class="card" id="login">
  <span class="badge">Development network</span>
  <h2>Your wallet</h2>
- <p>Your keys stay on your device.</p>
+ <p>Not your keys, not your coins.</p>
  <input id="password" type="password"
  placeholder="Wallet password"
  autocomplete="current-password"
  maxlength="1024">
  <button id="unlock">Unlock wallet</button>
  <button id="create" class="secondary">Create new wallet</button>
+ <button id="restore" class="secondary">Restore wallet</button>
+</section>
+
+<section class="card" id="recovery" hidden>
+ <h2 id="recovery-title">Recovery words</h2>
+ <p>Not your keys, not your coins.</p>
+ <p>Keep your 24 words offline. QuantumOak cannot recover your keys.</p>
+ <div class="words" id="words"></div>
+ <textarea id="phrase" rows="5"
+ placeholder="Enter all 24 words in order"
+ autocomplete="off" autocapitalize="none"
+ spellcheck="false" maxlength="512"></textarea>
+ <input id="new-password" type="password"
+ placeholder="Local wallet password"
+ autocomplete="new-password" maxlength="1024">
+ <button id="confirm">Confirm wallet</button>
+ <button id="cancel" class="secondary">Cancel</button>
 </section>
 
 <section id="dashboard" hidden>
@@ -110,6 +144,66 @@ footer{text-align:center;margin-top:30px;font-size:12px;color:#829988}
 const el = id => document.getElementById(id);
 let busy = false;
 
+let pendingPhrase = '';
+let recoveryMode = '';
+
+const normalize = value =>
+ value.trim().split(/\\s+/).join(' ');
+
+function clearRecovery(){
+ pendingPhrase='';
+ recoveryMode='';
+ el('words').replaceChildren();
+ el('phrase').value='';
+ el('new-password').value='';
+ el('recovery').hidden=true;
+}
+
+async function beginRecovery(mode){
+ if(busy)return;
+ busy=true;
+ el('message').textContent='';
+
+ try{
+  clearRecovery();
+  recoveryMode=mode;
+
+  if(mode==='create'){
+   const response=await fetch('/api/wallet',{
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({action:'generate'})
+   });
+
+   if(!response.ok)throw new Error('Generation failed');
+
+   const data=await response.json();
+   pendingPhrase=data.phrase;
+
+   pendingPhrase.split(' ').forEach((word,index)=>{
+    const tile=document.createElement('div');
+    tile.className='word';
+    const number=document.createElement('small');
+    number.textContent=index+1;
+    tile.append(number,document.createTextNode(word));
+    el('words').append(tile);
+   });
+  }
+
+  el('password').value='';
+  el('recovery-title').textContent=
+   mode==='create'?'Write down your 24 words':'Restore wallet';
+
+  el('login').hidden=true;
+  el('recovery').hidden=false;
+ }catch(error){
+  clearRecovery();
+  el('message').textContent=error.message;
+ }finally{
+  busy=false;
+ }
+}
+
 async function access(action){
  if(busy)return;
  busy=true;
@@ -118,19 +212,32 @@ async function access(action){
  el('message').textContent='Opening vault...';
 
  try{
-  const password=el('password').value;
+  const recovery=action!=='unlock';
+  const phrase=recovery?normalize(el('phrase').value):'';
+
+  if(recovery && phrase.split(' ').length!==24)
+   throw new Error('24 words required');
+
+  if(action==='create' && phrase!==pendingPhrase)
+   throw new Error('Recovery words do not match');
+
+  const password=recovery?
+   el('new-password').value:el('password').value;
+
+  el('new-password').value='';
   el('password').value='';
 
   const response=await fetch('/api/wallet',{
    method:'POST',
    headers:{'Content-Type':'application/json'},
-   body:JSON.stringify({action,password})
+   body:JSON.stringify({action,password,phrase})
   });
 
   if(!response.ok)throw new Error(await response.text());
 
   const identity=await response.json();
 
+  clearRecovery();
   el('address').textContent=identity.address;
   el('chain').textContent=identity.chain_id;
   el('login').hidden=true;
@@ -146,7 +253,15 @@ async function access(action){
 }
 
 el('unlock').onclick=()=>access('unlock');
-el('create').onclick=()=>access('create');
+el('create').onclick=()=>beginRecovery('create');
+el('restore').onclick=()=>beginRecovery('restore');
+el('confirm').onclick=()=>access(recoveryMode);
+el('cancel').onclick=()=>{
+ if(busy)return;
+ clearRecovery();
+ el('login').hidden=false;
+ el('message').textContent='';
+};
 el('receive').onclick=()=>{
  el('receiving').hidden=false;
 };

@@ -58,6 +58,7 @@ func main() {
 		var req struct {
 			Action   string `json:"action"`
 			Password string `json:"password"`
+			Phrase   string `json:"phrase"`
 		}
 
 		r.Body = http.MaxBytesReader(w, r.Body, 8192)
@@ -74,8 +75,21 @@ func main() {
 		var err error
 
 		switch req.Action {
-		case "create":
-			identity, err = wallet.CreateWallet(path, password)
+		case "generate":
+			phrase, err := wallet.GenerateMnemonic()
+			if err != nil {
+				http.Error(w, "Generation failed", 500)
+				return
+			}
+			w.Header().Set("Content-Type", "application/json")
+			json.NewEncoder(w).Encode(map[string]string{
+				"phrase": phrase,
+			})
+			return
+		case "create", "restore":
+			identity, err = wallet.CreateMnemonicWallet(
+				path, req.Phrase, password,
+			)
 		case "unlock":
 			_, identity, err = wallet.UnlockWallet(path, password)
 		default:
