@@ -139,6 +139,10 @@ func NewNetAddressIPPort(ip net.IP, port uint16) *NetAddress {
 
 // NetAddressFromProto converts a Protobuf NetAddress into a native struct.
 func NetAddressFromProto(pb tmp2p.NetAddress) (*NetAddress, error) {
+	if err := validateID(ID(pb.ID)); err != nil {
+		return nil, fmt.Errorf("invalid QOAK peer ID: %w", err)
+	}
+
 	ip := net.ParseIP(pb.IP)
 	if ip == nil {
 		return nil, fmt.Errorf("invalid IP address %v", pb.IP)
