@@ -1,8 +1,6 @@
 # QuantumOak (QOAK)
 
-We wanted a quantum-resistant cryptocurrency from the genesis block.
-
-QuantumOak is an independent Layer 1 blockchain designed for post-quantum security, decentralized proof of stake, decentralized applications, and autonomous AI agents.
+QuantumOak (QOAK) is an independent proof-of-stake cryptocurrency being built with post-quantum security in mind from the ground up. The project currently has a working monetary engine, native staking and reward issuance, ML-DSA-65 transaction and validator signatures, and a noncustodial wallet with 24-word recovery. We build on established open-source software where it makes sense and develop our own protocol where needed. Development is ongoing, with our current focus on post-quantum peer networking and getting an independent public testnet running.
 
 ## Core Principles
 
@@ -20,7 +18,7 @@ QuantumOak is an independent Layer 1 blockchain designed for post-quantum securi
 **Not your keys, not your coins.**
 
 - Strictly non-custodial.
-- 24-word recovery standard planned.
+- 24-word deterministic wallet recovery.
 - Passwords unlock local encrypted keys only.
 - No centralized account recovery.
 - No master keys or recovery authority.
@@ -88,9 +86,15 @@ QuantumOak is designed to support:
 - [x] Deterministic monetary genesis.
 - [x] Native transaction execution.
 - [x] Adversarial transaction testing.
-- [ ] Adaptive monetary issuance.
-- [ ] Persistent monetary devnet.
-- [ ] Native staking and delegation.
+- [x] Stake-based reward issuance.
+- [x] Persistent monetary state.
+- [x] Noncustodial wallet engine.
+- [x] Cross-platform build infrastructure.
+- [x] Independent node enrollment.
+- [ ] Post-quantum peer authentication.
+- [ ] Post-quantum key establishment.
+- [ ] Live monetary devnet verification.
+- [x] Native staking and delegation.
 - [ ] Independent validator network.
 - [ ] Public testnet.
 - [ ] Smart contract infrastructure.
