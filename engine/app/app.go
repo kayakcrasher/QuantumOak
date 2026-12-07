@@ -111,6 +111,7 @@ func New(
 	)
 
 	permissions := map[string][]string{
+		staking.RewardModule:       {authtypes.Minter},
 		authtypes.FeeCollectorName: nil,
 		staking.EscrowModule:       nil,
 	}
@@ -134,6 +135,7 @@ func New(
 	)
 
 	blocked := map[string]bool{
+		authtypes.NewModuleAddress(staking.RewardModule).String(): true,
 		authtypes.NewModuleAddress(staking.EscrowModule).String(): true,
 		authtypes.NewModuleAddress(
 			authtypes.FeeCollectorName,

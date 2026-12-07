@@ -55,6 +55,14 @@ func (a *Application) EndBlock(
 			)
 		}
 
+		if err := a.StakingKeeper.AdvanceSettlement(
+			ctx, a.BankKeeper,
+		); err != nil {
+			return sdk.EndBlock{}, fmt.Errorf(
+				"advance monetary settlement: %w", err,
+			)
+		}
+
 		updates, err := a.StakingKeeper.AdvanceConsensus(ctx)
 		if err != nil {
 			return sdk.EndBlock{}, fmt.Errorf(
@@ -71,5 +79,6 @@ func (a *Application) EndBlock(
 
 	}
 
+	result.Events = ctx.EventManager().ABCIEvents()
 	return result, nil
 }
