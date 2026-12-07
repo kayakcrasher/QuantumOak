@@ -43,17 +43,24 @@ func IdentityFromMnemonic(
 		return nil, PublicIdentity{}, fmt.Errorf("invalid recovery phrase")
 	}
 
-	entropy, err := bip39.EntropyFromMnemonic(phrase)
+	entropy, err := bip39.MnemonicToByteArray(phrase)
 	if err != nil {
 		return nil, PublicIdentity{}, err
 	}
 	defer clear(entropy)
 
-	if len(entropy) != 32 {
+	if len(entropy) != 33 {
 		return nil, PublicIdentity{}, fmt.Errorf("invalid entropy size")
 	}
 
-	mac := hmac.New(sha256.New, entropy)
+	raw := entropy[:32]
+	checksum := sha256.Sum256(raw)
+
+	if entropy[32] != checksum[0] {
+		return nil, PublicIdentity{}, fmt.Errorf("invalid checksum")
+	}
+
+	mac := hmac.New(sha256.New, raw)
 	mac.Write([]byte(RecoveryDomain))
 	seed := mac.Sum(nil)
 	defer clear(seed)
