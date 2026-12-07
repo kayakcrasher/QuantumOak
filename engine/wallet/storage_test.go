@@ -10,12 +10,19 @@ import (
 func TestPersistentWalletLifecycle(t *testing.T) {
 	root := t.TempDir()
 	path := filepath.Join(root, "wallet.qoak")
-	backup := filepath.Join(root, "backup.qoak")
 	restored := filepath.Join(root, "restored.qoak")
 
 	password := []byte("test-only-wallet-password")
+	newPassword := []byte("different-local-password")
 
-	original, err := CreateWallet(path, password)
+	phrase, err := GenerateMnemonic()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	original, err := CreateMnemonicWallet(
+		path, phrase, password,
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -25,7 +32,9 @@ func TestPersistentWalletLifecycle(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if _, err := CreateWallet(path, password); err == nil {
+	if _, err := CreateMnemonicWallet(
+		path, phrase, password,
+	); err == nil {
 		t.Fatal("existing wallet overwritten")
 	}
 
@@ -34,33 +43,39 @@ func TestPersistentWalletLifecycle(t *testing.T) {
 		t.Fatal("original wallet changed")
 	}
 
+	if bytes.Contains(after, []byte(phrase)) {
+		t.Fatal("plaintext mnemonic persisted")
+	}
+
 	_, unlocked, err := UnlockWallet(path, password)
 	if err != nil || unlocked != original {
-		t.Fatal("persistent wallet recovery failed")
+		t.Fatal("wallet unlock failed")
 	}
 
-	if err := BackupWallet(
-		path, backup, password,
-	); err != nil {
-		t.Fatal(err)
-	}
-
-	recovered, err := RestoreWallet(
-		backup, restored, password,
+	recovered, err := CreateMnemonicWallet(
+		restored, phrase, newPassword,
 	)
 	if err != nil || recovered != original {
-		t.Fatal("backup restoration failed")
+		t.Fatal("mnemonic restoration failed")
 	}
 
-	if _, err := RestoreWallet(
-		backup, path, password,
-	); err == nil {
-		t.Fatal("restore overwrote existing wallet")
+	_, unlocked, err = UnlockWallet(
+		restored, newPassword,
+	)
+	if err != nil || unlocked != original {
+		t.Fatal("restored identity mismatch")
 	}
 
 	if _, _, err := UnlockWallet(
-		restored, []byte("incorrect-password"),
+		restored, password,
 	); err == nil {
-		t.Fatal("incorrect password accepted")
+		t.Fatal("old password accepted")
+	}
+
+	if _, err := CreateMnemonicWallet(
+		filepath.Join(root, "invalid.qoak"),
+		"invalid phrase", password,
+	); err == nil {
+		t.Fatal("invalid mnemonic accepted")
 	}
 }

@@ -119,39 +119,21 @@ func UnlockWallet(
 	return OpenIdentity(data, password)
 }
 
-func BackupWallet(
-	source, destination string,
-	password []byte,
-) error {
-	data, err := readVault(source)
-	if err != nil {
-		return err
-	}
-
-	if _, _, err := OpenIdentity(
-		data, password,
-	); err != nil {
-		return err
-	}
-
-	return persistVault(destination, data)
-}
-
-func RestoreWallet(
-	backup, destination string,
-	password []byte,
+// CreateMnemonicWallet stores a mnemonic-derived identity.
+func CreateMnemonicWallet(
+	path, phrase string, password []byte,
 ) (PublicIdentity, error) {
-	data, err := readVault(backup)
+	key, identity, err := IdentityFromMnemonic(phrase)
 	if err != nil {
 		return PublicIdentity{}, err
 	}
 
-	_, identity, err := OpenIdentity(data, password)
+	data, err := SealIdentity(key, password)
 	if err != nil {
 		return PublicIdentity{}, err
 	}
 
-	if err := persistVault(destination, data); err != nil {
+	if err := persistVault(path, data); err != nil {
 		return PublicIdentity{}, err
 	}
 
