@@ -162,7 +162,7 @@ func establishPQSession(
 	clear(material)
 	clear(outbound)
 	clear(inbound)
-	clear(derived)
+	clear(derived[:])
 
 	return session, nil
 }
