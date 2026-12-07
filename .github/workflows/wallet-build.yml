@@ -1,0 +1,75 @@
+name: QuantumOak Wallet Builds
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'engine/wallet/**'
+      - 'engine/cmd/qoak-wallet/**'
+      - 'engine/go.mod'
+      - 'engine/go.sum'
+      - '.github/workflows/wallet-build.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  wallet:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [linux, windows, darwin]
+        arch: [amd64, arm64]
+
+    defaults:
+      run:
+        working-directory: engine
+
+    env:
+      CGO_ENABLED: '0'
+      GOMAXPROCS: '2'
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: engine/go.mod
+          cache-dependency-path: engine/go.sum
+
+      - name: Verify dependencies
+        run: go mod verify
+
+      - name: Verify wallet
+        run: go test -p 2 -count=1 ./wallet/...
+
+      - name: Build wallet
+        env:
+          GOOS: ${{ matrix.os }}
+          GOARCH: ${{ matrix.arch }}
+        run: |
+          mkdir -p dist
+          NAME="qoak-wallet-${GOOS}-${GOARCH}"
+
+          if [ "$GOOS" = "windows" ]; then
+            NAME="${NAME}.exe"
+          fi
+
+          go build -p 2 -trimpath \
+            -ldflags="-s -w" \
+            -o "dist/$NAME" \
+            ./cmd/qoak-wallet
+
+          cd dist
+          sha256sum "$NAME" > SHA256SUMS.txt
+
+      - name: Upload wallet
+        uses: actions/upload-artifact@v4
+        with:
+          name: qoak-wallet-${{ matrix.os }}-${{ matrix.arch }}
+          path: engine/dist/
+          retention-days: 30
+          if-no-files-found: error
