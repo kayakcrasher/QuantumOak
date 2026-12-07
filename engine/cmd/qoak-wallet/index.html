@@ -72,6 +72,44 @@ textarea{
  overflow-wrap:anywhere
 }
 .word small{color:#dfc58c;margin-right:5px}
+
+body{
+ background:radial-gradient(ellipse at top,#142d24,#080f0e 65%);
+ color:#edf5ef
+}
+main{max-width:620px;padding:20px}
+h1{letter-spacing:1.5px}
+.card{
+ background:linear-gradient(145deg,#142c23,#0d1916);
+ border:1px solid #345344;
+ box-shadow:0 12px 35px #0005;
+ border-radius:24px
+}
+.balance{
+ font-size:clamp(38px,10vw,56px);
+ font-weight:600;
+ letter-spacing:-2px;
+ color:#f2dfb4
+}
+.eyebrow{
+ font-size:11px;
+ letter-spacing:2px
+}
+.actions button{
+ background:#1c382b;
+ color:#e3c786;
+ border:1px solid #42604a;
+ padding:20px 6px
+}
+input:focus,textarea:focus{
+ outline:1px solid #d8bd81
+}
+.qr-frame{text-align:center;margin-top:18px}
+#receive-qr{
+ width:220px;max-width:100%;
+ border:12px solid white;
+ border-radius:12px
+}
 </style>
 </head>
 <body>
@@ -116,23 +154,37 @@ textarea{
 <section id="dashboard" hidden>
  <div class="card">
   <span class="badge">Network disconnected</span>
-  <p>Available balance</p>
+  <p class="eyebrow">AVAILABLE BALANCE</p>
   <div class="balance">— QOAK</div>
   <small>Connect a node to retrieve your balance.</small>
   <div class="actions">
-   <button disabled>Send</button>
-   <button id="receive">Receive</button>
+   <button id="send">↗ Send</button>
+   <button id="receive">↓ Receive</button>
    <button disabled>Stake</button>
   </div>
  </div>
- <div class="card" id="receiving" hidden>
+ <div class="card" id="sending" hidden>
+ <h2>Send QOAK</h2>
+ <label>Recipient</label>
+ <input id="recipient" placeholder="qoak1..." autocomplete="off">
+ <label>Amount</label>
+ <input id="amount" inputmode="decimal" placeholder="0.00000000 QOAK">
+ <p>Connect to a node to enable transfers.</p>
+ <button disabled>Review transaction</button>
+</div>
+<div class="card" id="receiving" hidden>
   <h3>Receiving address</h3>
   <div class="address" id="address"></div>
-  <button id="copy">Copy address</button>
+  <div class="qr-frame">
+ <img id="receive-qr" alt="Receiving address QR code" hidden>
+</div>
+<button id="copy">Copy address</button>
  </div>
  <div class="card">
   <span class="badge">ML-DSA-65</span>
   <p id="chain"></p>
+ <p>Signing keys stored locally</p>
+ <p>Not your keys, not your coins.</p>
   <button class="secondary" id="lock">Lock wallet</button>
  </div>
 </section>
@@ -283,7 +335,12 @@ el('cancel').onclick=()=>{
  el('login').hidden=false;
  el('message').textContent='';
 };
+el('send').onclick=()=>{
+ el('receiving').hidden=true;
+ el('sending').hidden=false;
+};
 el('receive').onclick=()=>{
+ el('sending').hidden=true;
  el('receiving').hidden=false;
 };
 
@@ -299,6 +356,9 @@ el('copy').onclick=async()=>{
 };
 
 el('lock').onclick=()=>{
+ el('sending').hidden=true;
+ el('recipient').value='';
+ el('amount').value='';
  el('address').textContent='';
  el('chain').textContent='';
  el('receiving').hidden=true;
