@@ -131,26 +131,46 @@ func initialize(root string, walletKey string) error {
 
 func main() {
 	walletKey := flag.String(
-		"public-key", "", "Genesis wallet public key in hex",
+		"public-key", "", "Genesis wallet public key",
 	)
-	flag.Parse()
-
-	if *walletKey == "" {
-		fmt.Println("Genesis wallet public key required")
-		return
-	}
+	source := flag.String(
+		"join", "", "Shared genesis file",
+	)
+	checksum := flag.String(
+		"checksum", "", "Expected genesis SHA256",
+	)
 
 	home, err := os.UserHomeDir()
 	if err != nil {
-		fmt.Println(err)
+		fmt.Fprintln(os.Stderr, err)
 		return
 	}
 
-	root := filepath.Join(
-		home, ".quantumoak", "monetary-devnet-1",
+	root := flag.String(
+		"home",
+		filepath.Join(home, ".quantumoak", "monetary-devnet-1"),
+		"Node directory",
 	)
 
-	if err := initialize(root, *walletKey); err != nil {
+	flag.Parse()
+
+	if *source != "" {
+		if *walletKey != "" {
+			fmt.Fprintln(os.Stderr, "Choose genesis or join")
+			os.Exit(1)
+		}
+
+		if err := os.MkdirAll(filepath.Dir(*root), 0700); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+
+		err = joinNetwork(*root, *source, *checksum)
+	} else {
+		err = initialize(*root, *walletKey)
+	}
+
+	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
