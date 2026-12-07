@@ -1,6 +1,14 @@
 package main
 
 import (
+	"encoding/hex"
+	"encoding/json"
+	"flag"
+
+	qgenesis "github.com/kayakcrasher/QuantumOak/engine/genesis"
+	"github.com/kayakcrasher/QuantumOak/engine/monetary"
+	"github.com/kayakcrasher/QuantumOak/engine/network"
+
 	"fmt"
 	"os"
 	"path/filepath"
@@ -13,7 +21,31 @@ import (
 	"github.com/cometbft/cometbft/types"
 )
 
-func initialize(root string) error {
+func initialize(root string, walletKey string) error {
+	raw, err := hex.DecodeString(walletKey)
+	if err != nil {
+		return err
+	}
+
+	allocations := []qgenesis.Allocation{
+		{
+			PublicKey: raw,
+			Atoms:     1000 * monetary.AtomsPerQOAK,
+		},
+	}
+
+	if _, err := qgenesis.Build(allocations); err != nil {
+		return err
+	}
+
+	appState, err := json.Marshal(map[string]any{
+		"stake_consensus": true,
+		"allocations":     allocations,
+	})
+	if err != nil {
+		return err
+	}
+
 	if _, err := os.Stat(root); !os.IsNotExist(err) {
 		return fmt.Errorf(
 			"node directory already exists: %s", root,
@@ -58,6 +90,7 @@ func initialize(root string) error {
 	}
 
 	params := types.DefaultConsensusParams()
+	params.Block.MaxGas = 20000000
 
 	params.Validator.PubKeyTypes = []string{
 		mldsa65.KeyType,
@@ -65,7 +98,8 @@ func initialize(root string) error {
 
 	genesis := &types.GenesisDoc{
 		GenesisTime:     time.Now().UTC(),
-		ChainID:         "quantumoak-devnet-1",
+		ChainID:         network.ChainID,
+		AppState:        appState,
 		InitialHeight:   1,
 		ConsensusParams: params,
 		Validators: []types.GenesisValidator{
@@ -96,6 +130,16 @@ func initialize(root string) error {
 }
 
 func main() {
+	walletKey := flag.String(
+		"public-key", "", "Genesis wallet public key in hex",
+	)
+	flag.Parse()
+
+	if *walletKey == "" {
+		fmt.Println("Genesis wallet public key required")
+		return
+	}
+
 	home, err := os.UserHomeDir()
 	if err != nil {
 		fmt.Println(err)
@@ -103,10 +147,10 @@ func main() {
 	}
 
 	root := filepath.Join(
-		home, ".quantumoak", "pq-devnet-1",
+		home, ".quantumoak", "monetary-devnet-1",
 	)
 
-	if err := initialize(root); err != nil {
+	if err := initialize(root, *walletKey); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
