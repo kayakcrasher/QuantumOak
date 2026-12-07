@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>QuantumOak Wallet</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#0c1711;color:#e6e9df;
+ font:16px system-ui,sans-serif;
+ min-height:100vh;
+}
+main{max-width:520px;margin:auto;padding:24px}
+header{display:flex;align-items:center;gap:14px}
+.logo{
+ font-size:34px;background:#213b2a;
+ padding:12px;border-radius:18px
+}
+h1{font-size:25px;color:#dfc58c;margin:0}
+small,p{color:#a1b5a7}
+.card{
+ background:linear-gradient(145deg,#203b2a,#14271d);
+ border:1px solid #34543d;
+ padding:24px;border-radius:22px;margin-top:22px
+}
+input,button{
+ width:100%;padding:15px;border-radius:12px;
+ font:inherit;margin-top:12px
+}
+input{
+ background:#101f17;border:1px solid #42604a;color:white
+}
+button{
+ border:0;background:#d8bd81;
+ color:#152419;font-weight:700;cursor:pointer
+}
+button.secondary{
+ background:#294635;color:#e6e9df
+}
+button:disabled{opacity:.45;cursor:default}
+.address{
+ overflow-wrap:anywhere;font-family:monospace;
+ background:#0e1e15;padding:16px;border-radius:12px;
+ color:#bcd4ba
+}
+.balance{font-size:38px;color:#dfc58c;margin:10px 0}
+.actions{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.actions button{padding:12px 5px;font-size:14px}
+.badge{
+ display:inline-block;background:#294635;
+ padding:7px 12px;border-radius:20px;
+ font-size:12px;color:#bcd4ba
+}
+#message{min-height:24px;color:#dfc58c}
+[hidden]{display:none!important}
+footer{text-align:center;margin-top:30px;font-size:12px;color:#829988}
+</style>
+</head>
+<body>
+<main>
+<header>
+ <div class="logo">🌳</div>
+ <div>
+  <h1>QuantumOak</h1>
+  <small>Non-custodial wallet</small>
+ </div>
+</header>
+
+<section class="card" id="login">
+ <span class="badge">Development network</span>
+ <h2>Your wallet</h2>
+ <p>Your keys stay on your device.</p>
+ <input id="password" type="password"
+ placeholder="Wallet password"
+ autocomplete="current-password"
+ maxlength="1024">
+ <button id="unlock">Unlock wallet</button>
+ <button id="create" class="secondary">Create new wallet</button>
+</section>
+
+<section id="dashboard" hidden>
+ <div class="card">
+  <span class="badge">Network disconnected</span>
+  <p>Available balance</p>
+  <div class="balance">— QOAK</div>
+  <small>Connect a node to retrieve your balance.</small>
+  <div class="actions">
+   <button disabled>Send</button>
+   <button id="receive">Receive</button>
+   <button disabled>Stake</button>
+  </div>
+ </div>
+ <div class="card" id="receiving" hidden>
+  <h3>Receiving address</h3>
+  <div class="address" id="address"></div>
+  <button id="copy">Copy address</button>
+ </div>
+ <div class="card">
+  <span class="badge">ML-DSA-65</span>
+  <p id="chain"></p>
+  <button class="secondary" id="lock">Lock wallet</button>
+ </div>
+</section>
+
+<p id="message" role="status"></p>
+<footer>QUANTUMOAK · SPROUT DEVELOPMENT</footer>
+</main>
+<script>
+const el = id => document.getElementById(id);
+let busy = false;
+
+async function access(action){
+ if(busy)return;
+ busy=true;
+ el('unlock').disabled=true;
+ el('create').disabled=true;
+ el('message').textContent='Opening vault...';
+
+ try{
+  const password=el('password').value;
+  el('password').value='';
+
+  const response=await fetch('/api/wallet',{
+   method:'POST',
+   headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({action,password})
+  });
+
+  if(!response.ok)throw new Error(await response.text());
+
+  const identity=await response.json();
+
+  el('address').textContent=identity.address;
+  el('chain').textContent=identity.chain_id;
+  el('login').hidden=true;
+  el('dashboard').hidden=false;
+  el('message').textContent='';
+ }catch(error){
+  el('message').textContent=error.message;
+ }finally{
+  busy=false;
+  el('unlock').disabled=false;
+  el('create').disabled=false;
+ }
+}
+
+el('unlock').onclick=()=>access('unlock');
+el('create').onclick=()=>access('create');
+el('receive').onclick=()=>{
+ el('receiving').hidden=false;
+};
+
+el('copy').onclick=async()=>{
+ try{
+  await navigator.clipboard.writeText(
+   el('address').textContent
+  );
+  el('message').textContent='Address copied';
+ }catch{
+  el('message').textContent='Select the address to copy it.';
+ }
+};
+
+el('lock').onclick=()=>{
+ el('address').textContent='';
+ el('chain').textContent='';
+ el('receiving').hidden=true;
+ el('dashboard').hidden=true;
+ el('login').hidden=false;
+ el('message').textContent='Wallet locked';
+};
+</script>
+</body>
+</html>
