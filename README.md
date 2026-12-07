@@ -15,6 +15,17 @@ QuantumOak is an independent Layer 1 blockchain designed for post-quantum securi
 - Open-source development.
 - Accessible mobile and desktop infrastructure.
 
+## Wallet Sovereignty
+
+**Not your keys, not your coins.**
+
+- Strictly non-custodial.
+- 24-word recovery standard planned.
+- Passwords unlock local encrypted keys only.
+- No centralized account recovery.
+- No master keys or recovery authority.
+- Users are responsible for securing their keys.
+
 ## Monetary Policy
 
 - Currency: QOAK.
