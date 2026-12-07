@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 	"fmt"
 	"os"
+	"path/filepath"
 	"strings"
 
 	"github.com/cometbft/cometbft/config"
@@ -16,7 +17,7 @@ import (
 	"github.com/kayakcrasher/QuantumOak/engine/network"
 )
 
-func joinNetwork(root, source, checksum string) error {
+func joinNetwork(root, source, checksum, peers string) error {
 	raw, err := os.ReadFile(source)
 	if err != nil {
 		return err
@@ -56,6 +57,16 @@ func joinNetwork(root, source, checksum string) error {
 	cfg.SetRoot(root)
 	config.EnsureRoot(root)
 
+	cfg.P2P.PersistentPeers = peers
+	cfg.P2P.PexReactor = true
+	cfg.ProxyApp = "tcp://127.0.0.1:26658"
+	cfg.RPC.ListenAddress = "tcp://127.0.0.1:26657"
+
+	config.WriteConfigFile(
+		filepath.Join(root, "config", "config.toml"),
+		cfg,
+	)
+
 	key, err := mldsa65.GenPrivKey()
 	if err != nil {
 		return err
@@ -82,6 +93,7 @@ func joinNetwork(root, source, checksum string) error {
 	fmt.Println("Genesis SHA256:", actual)
 	fmt.Println("Node ID:", nodeKey.ID())
 	fmt.Println("Home:", root)
+	fmt.Println("Persistent peers:", peers)
 
 	return nil
 }

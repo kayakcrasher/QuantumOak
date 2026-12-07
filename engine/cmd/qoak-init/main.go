@@ -152,6 +152,11 @@ func main() {
 		"Node directory",
 	)
 
+	peers := flag.String(
+		"peers", "",
+		"Persistent peers: nodeID@host:port",
+	)
+
 	flag.Parse()
 
 	if *source != "" {
@@ -165,7 +170,7 @@ func main() {
 			os.Exit(1)
 		}
 
-		err = joinNetwork(*root, *source, *checksum)
+		err = joinNetwork(*root, *source, *checksum, *peers)
 	} else {
 		err = initialize(*root, *walletKey)
 	}
