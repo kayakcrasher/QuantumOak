@@ -1,0 +1,45 @@
+name: QuantumOak PQ Devnet
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'engine/**'
+      - '.github/workflows/pq-devnet.yml'
+
+jobs:
+  two-node-devnet:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+
+    defaults:
+      run:
+        working-directory: engine
+
+    env:
+      CGO_ENABLED: "0"
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: engine/go.mod
+          cache-dependency-path: engine/go.sum
+
+      - name: Build node binaries
+        run: |
+          mkdir -p /tmp/qoak-bin
+          go build -p 2 -o /tmp/qoak-bin/qoak-init ./cmd/qoak-init
+          go build -p 2 -o /tmp/qoak-bin/qoak-node ./cmd/qoak-node
+          go build -p 2 -o /tmp/qoak-bin/consensus github.com/cometbft/cometbft/cmd/cometbft
+
+      - name: Initialize independent nodes
+        run: bash scripts/pq-devnet.sh
+
+      - name: Preserve devnet logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qoak-devnet-logs
+          path: /tmp/qoak-logs/
