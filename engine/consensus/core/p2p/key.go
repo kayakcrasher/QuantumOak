@@ -2,6 +2,7 @@ package p2p
 
 import (
 	"bytes"
+	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
 	"os"
@@ -12,12 +13,11 @@ import (
 	cmtos "github.com/cometbft/cometbft/libs/os"
 )
 
-// ID is a hex-encoded crypto.Address
+// ID is a hex-encoded QOAK peer identity digest.
 type ID string
 
-// IDByteLength is the length of a crypto.Address. Currently only 20.
-// TODO: support other length addresses ?
-const IDByteLength = crypto.AddressSize
+// IDByteLength is the QOAK peer identity digest size.
+const IDByteLength = sha256.Size
 
 //------------------------------------------------------------------------------
 // Persistent peer ID
@@ -40,9 +40,15 @@ func (nodeKey *NodeKey) PubKey() crypto.PubKey {
 }
 
 // PubKeyToID returns the ID corresponding to the given PubKey.
-// It's the hex-encoding of the pubKey.Address().
+// Peer identities are independent of account addresses.
 func PubKeyToID(pubKey crypto.PubKey) ID {
-	return ID(hex.EncodeToString(pubKey.Address()))
+	h := sha256.New()
+	h.Write([]byte("QuantumOak/PeerID/v1"))
+	h.Write([]byte{0})
+	h.Write([]byte(pubKey.Type()))
+	h.Write([]byte{0})
+	h.Write(pubKey.Bytes())
+	return ID(hex.EncodeToString(h.Sum(nil)))
 }
 
 // LoadOrGenNodeKey attempts to load the NodeKey from the given filePath. If
