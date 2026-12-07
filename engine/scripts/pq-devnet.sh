@@ -11,24 +11,9 @@ B="$ROOT/oak-b"
 
 mkdir -p "$LOG"
 
-cat > "$ROOT/keygen.go" <<'GO'
-package main
+go build -p 2 -o "$BIN/qoak-devtx" ./cmd/qoak-devtx
 
-import (
-    "fmt"
-    "github.com/cometbft/cometbft/crypto/mldsa65"
-)
-
-func main() {
-    key, err := mldsa65.GenPrivKey()
-    if err != nil {
-        panic(err)
-    }
-    fmt.Printf("%x", key.PubKey().Bytes())
-}
-GO
-
-PUB="$(go run "$ROOT/keygen.go")"
+PUB="$("$BIN/qoak-devtx" -public)"
 
 "$BIN/qoak-init" \
     -home "$A" \
@@ -134,3 +119,5 @@ else:
 PY
 
 python scripts/verify-devnet.py
+
+python scripts/verify-transfer.py
