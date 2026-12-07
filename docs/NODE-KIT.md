@@ -62,3 +62,18 @@ Check SHA256SUMS.txt before running binaries.
 Obtain checksums through a trusted channel.
 
 QuantumOak is experimental and unaudited.
+
+
+## GROVE bundles
+
+Obtain grove.qoak from a trusted network organizer.
+
+Enroll using:
+
+    qoak-init -home ./oak -bundle grove.qoak
+
+This creates independent local node keys.
+It does not start the blockchain.
+
+Bundle checksums detect inconsistent genesis data.
+They do not authenticate the network organizer.

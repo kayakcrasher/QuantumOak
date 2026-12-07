@@ -163,7 +163,28 @@ func main() {
 		"manifest", "", "Trusted network enrollment manifest",
 	)
 
+	bundle := flag.String(
+		"bundle", "", "Trusted GROVE enrollment bundle",
+	)
+
 	flag.Parse()
+
+	if *bundle != "" {
+		if *source != "" || *manifest != "" ||
+			*walletKey != "" || *checksum != "" ||
+			*peers != "" {
+			fmt.Fprintln(os.Stderr,
+				"Bundle cannot be combined with manual enrollment")
+			os.Exit(1)
+		}
+
+		if err := joinBundle(*root, *bundle); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+
+		return
+	}
 
 	if *manifest != "" {
 		if *source == "" || *walletKey != "" ||
