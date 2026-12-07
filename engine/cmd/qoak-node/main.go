@@ -1,0 +1,87 @@
+package main
+
+import (
+	"flag"
+	"fmt"
+	"log"
+	"os"
+	"os/signal"
+	"path/filepath"
+	"syscall"
+
+	sdklog "cosmossdk.io/log/v2"
+	dbm "github.com/cosmos/cosmos-db"
+
+	abciserver "github.com/cometbft/cometbft/abci/server"
+
+	"github.com/kayakcrasher/QuantumOak/engine/app"
+	"github.com/kayakcrasher/QuantumOak/engine/network"
+)
+
+func run() error {
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return err
+	}
+
+	root := flag.String(
+		"home",
+		filepath.Join(home, ".quantumoak", "monetary-devnet-1"),
+		"QuantumOak node directory",
+	)
+	flag.Parse()
+
+	data := filepath.Join(*root, "application")
+
+	if err := os.MkdirAll(data, 0700); err != nil {
+		return err
+	}
+
+	db, err := dbm.NewDB(
+		"state", dbm.GoLevelDBBackend, data,
+	)
+	if err != nil {
+		return err
+	}
+	defer db.Close()
+
+	application, err := app.New(
+		sdklog.NewNopLogger(), db,
+	)
+	if err != nil {
+		return err
+	}
+
+	server, err := abciserver.NewServer(
+		"tcp://127.0.0.1:26658",
+		"socket",
+		application,
+	)
+	if err != nil {
+		return err
+	}
+
+	if err := server.Start(); err != nil {
+		return err
+	}
+	defer server.Stop()
+
+	fmt.Println("QUANTUMOAK NATIVE ENGINE")
+	fmt.Println("Chain:", network.ChainID)
+	fmt.Println("State:", data)
+	fmt.Println("ABCI: 127.0.0.1:26658")
+	fmt.Println("Awaiting consensus engine")
+
+	signals := make(chan os.Signal, 1)
+	signal.Notify(signals, os.Interrupt, syscall.SIGTERM)
+	defer signal.Stop(signals)
+
+	<-signals
+	return nil
+}
+
+func main() {
+	if err := run(); err != nil {
+		log.Print(err)
+	}
+}
