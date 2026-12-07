@@ -4,6 +4,8 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"flag"
+	"github.com/kayakcrasher/QuantumOak/engine/enrollment"
+	"strings"
 
 	qgenesis "github.com/kayakcrasher/QuantumOak/engine/genesis"
 	"github.com/kayakcrasher/QuantumOak/engine/monetary"
@@ -157,7 +159,29 @@ func main() {
 		"Persistent peers: nodeID@host:port",
 	)
 
+	manifest := flag.String(
+		"manifest", "", "Trusted network enrollment manifest",
+	)
+
 	flag.Parse()
+
+	if *manifest != "" {
+		if *source == "" || *walletKey != "" ||
+			*checksum != "" || *peers != "" {
+			fmt.Fprintln(os.Stderr,
+				"Manifest requires -join without manual overrides")
+			os.Exit(1)
+		}
+
+		m, err := enrollment.Load(*manifest)
+		if err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+
+		*checksum = m.GenesisSHA256
+		*peers = strings.Join(m.Peers, ",")
+	}
 
 	if *source != "" {
 		if *walletKey != "" {
