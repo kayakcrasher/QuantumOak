@@ -409,7 +409,7 @@ func shareAuthSignature(sc io.ReadWriter, pubKey crypto.PubKey, signature []byte
 		},
 		func(_ int) (val any, abort bool, err error) {
 			var pba tmp2p.AuthSigMessage
-			_, err = protoio.NewDelimitedReader(sc, 8192).ReadMsg(&pba)
+			_, err = protoio.NewDelimitedReader(sc, 16*1024).ReadMsg(&pba)
 			if err != nil {
 				return nil, true, err // abort
 			}

@@ -19,6 +19,7 @@ import (
 
 	"github.com/cometbft/cometbft/crypto"
 	"github.com/cometbft/cometbft/crypto/ed25519"
+	"github.com/cometbft/cometbft/crypto/mldsa65"
 	"github.com/cometbft/cometbft/libs/async"
 	cmtos "github.com/cometbft/cometbft/libs/os"
 	cmtrand "github.com/cometbft/cometbft/libs/rand"
@@ -121,7 +122,11 @@ func TestSecretConnectionReadWrite(t *testing.T) {
 	genNodeRunner := func(id string, nodeConn kvstoreConn, nodeWrites []string, nodeReads *[]string) async.Task {
 		return func(_ int) (any, bool, error) {
 			// Initiate cryptographic private key and secret connection through nodeConn.
-			nodePrvKey := ed25519.GenPrivKey()
+			nodePrvKey, err := mldsa65.GenPrivKey()
+			if err != nil {
+				t.Errorf("keygen: %v", err)
+				return nil, true, err
+			}
 			nodeSecretConn, err := MakeSecretConnection(nodeConn, nodePrvKey)
 			if err != nil {
 				t.Errorf("failed to establish SecretConnection for node: %v", err)
@@ -261,8 +266,11 @@ func TestNilPubkey(t *testing.T) {
 	fooConn, barConn := makeKVStoreConnPair()
 	defer fooConn.Close()
 	defer barConn.Close()
-	fooPrvKey := ed25519.GenPrivKey()
-	barPrvKey := privKeyWithNilPubKey{ed25519.GenPrivKey()}
+	fooPrvKey, err := mldsa65.GenPrivKey()
+	require.NoError(t, err)
+	base, err := mldsa65.GenPrivKey()
+	require.NoError(t, err)
+	barPrvKey := privKeyWithNilPubKey{base}
 
 	go MakeSecretConnection(fooConn, fooPrvKey) //nolint:errcheck // ignore for tests
 
@@ -322,9 +330,15 @@ func makeKVStoreConnPair() (fooConn, barConn kvstoreConn) {
 func makeSecretConnPair(tb testing.TB) (fooSecConn, barSecConn *SecretConnection) {
 	var (
 		fooConn, barConn = makeKVStoreConnPair()
-		fooPrvKey        = ed25519.GenPrivKey()
+		fooPrvKey, err1  = mldsa65.GenPrivKey()
 		fooPubKey        = fooPrvKey.PubKey()
-		barPrvKey        = ed25519.GenPrivKey()
+		barPrvKey, err2  = mldsa65.GenPrivKey()
+	)
+	require.NoError(tb, err1)
+	require.NoError(tb, err2)
+
+	fooPubKey := fooPrvKey.PubKey()
+	barPubKey := barPrvKey.PubKey()
 		barPubKey        = barPrvKey.PubKey()
 	)
 
