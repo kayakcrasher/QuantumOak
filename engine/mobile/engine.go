@@ -107,7 +107,7 @@ func StopEngine() error {
 		return err
 	}
 
-	engineService.Wait()
+	<-engineService.Quit()
 
 	err := engineDB.Close()
 

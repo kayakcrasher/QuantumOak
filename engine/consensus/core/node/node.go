@@ -313,10 +313,23 @@ func NewNodeWithContext(
 	logger log.Logger,
 	options ...Option,
 ) (*Node, error) {
+	constructed := false
+	var cleanup []func()
+
+	defer func() {
+		if !constructed {
+			for i := len(cleanup) - 1; i >= 0; i-- {
+				cleanup[i]()
+			}
+		}
+	}()
+
 	blockStore, stateDB, err := initDBs(config, dbProvider)
 	if err != nil {
 		return nil, err
 	}
+
+	cleanup = append(cleanup, func() { _ = blockStore.Close(); _ = stateDB.Close() })
 
 	stateStore := sm.NewStore(stateDB, sm.StoreOptions{
 		DiscardABCIResponses: config.Storage.DiscardABCIResponses,
@@ -339,10 +352,14 @@ func NewNodeWithContext(
 	// we might need to index the txs of the replayed block as this might not have happened
 	// when the node stopped last time (i.e. the node stopped after it saved the block
 	// but before it indexed the txs)
+	cleanup = append(cleanup, func() { _ = proxyApp.Stop() })
+
 	eventBus, err := createAndStartEventBus(logger, config.EventBusBufferCapacity)
 	if err != nil {
 		return nil, err
 	}
+
+	cleanup = append(cleanup, func() { _ = eventBus.Stop() })
 
 	indexerService, txIndexer, blockIndexer, err := createAndStartIndexerService(config,
 		genDoc.ChainID, dbProvider, eventBus, logger)
@@ -352,6 +369,12 @@ func NewNodeWithContext(
 
 	// If an address is provided, listen on the socket for a connection from an
 	// external signing process.
+	cleanup = append(cleanup, func() {
+		if indexerService != nil {
+			_ = indexerService.Stop()
+		}
+	})
+
 	if config.PrivValidatorListenAddr != "" {
 		// FIXME: we should start services inside OnStart
 		privValidator, err = createAndStartPrivValidatorSocketClient(
@@ -612,6 +635,7 @@ func NewNodeWithContext(
 		option(node)
 	}
 
+	constructed = true
 	return node, nil
 }
 
@@ -793,6 +817,15 @@ func (n *Node) OnStop() {
 			n.Logger.Error("Pprof HTTP server Shutdown", "err", err)
 		}
 	}
+
+	if n.proxyApp != nil && n.proxyApp.IsRunning() {
+		if err := n.proxyApp.Stop(); err != nil {
+			n.Logger.Error(
+				"Error closing ABCI proxy", "err", err,
+			)
+		}
+	}
+
 	if n.blockStore != nil {
 		n.Logger.Info("Closing blockstore")
 		if err := n.blockStore.Close(); err != nil {
