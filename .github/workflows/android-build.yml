@@ -36,19 +36,36 @@ jobs:
 
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
 
-      - name: Install Go mobile tools
+      - name: Verify mobile dependencies
+        working-directory: engine
         run: |
-          go install golang.org/x/mobile/cmd/gomobile@latest
-          go install golang.org/x/mobile/cmd/gobind@latest
+          go mod verify
+          go list -m golang.org/x/mobile
+
+      - name: Compile native mobile engine
+        working-directory: engine
+        env:
+          CGO_ENABLED: "0"
+          GOMAXPROCS: "2"
+        run: go build -p 2 ./mobile
+
+      - name: Install pinned Go mobile tools
+        working-directory: engine
+        run: |
+          go install golang.org/x/mobile/cmd/gomobile
+          go install golang.org/x/mobile/cmd/gobind
           gomobile init
 
       - name: Build QuantumOak mobile bridge
         working-directory: engine
+        env:
+          GOMAXPROCS: "2"
         run: |
-          gomobile bind \
-            -target=android/arm64 \
-            -androidapi=26 \
-            -o ../android/app/libs/quantumoak.aar \
+          mkdir -p ../android/app/libs
+          gomobile bind \\
+            -target=android/arm64 \\
+            -androidapi=26 \\
+            -o ../android/app/libs/quantumoak.aar \\
             ./mobile
 
       - uses: gradle/actions/setup-gradle@v4
