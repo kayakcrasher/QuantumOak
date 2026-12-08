@@ -1,0 +1,73 @@
+name: QuantumOak Android APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: engine/go.mod
+          cache-dependency-path: engine/go.sum
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Android SDK and NDK
+        run: |
+          sdkmanager "platforms;android-35" \
+            "build-tools;35.0.0" \
+            "ndk;27.2.12479018"
+
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
+
+      - name: Install Go mobile tools
+        run: |
+          go install golang.org/x/mobile/cmd/gomobile@latest
+          go install golang.org/x/mobile/cmd/gobind@latest
+          gomobile init
+
+      - name: Build QuantumOak mobile bridge
+        working-directory: engine
+        run: |
+          gomobile bind \
+            -target=android/arm64 \
+            -androidapi=26 \
+            -o ../android/app/libs/quantumoak.aar \
+            ./mobile
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Build native APK
+        working-directory: android
+        run: gradle --no-daemon assembleDebug
+
+      - name: Package APK
+        run: |
+          mkdir -p mobile-dist
+
+          cp android/app/build/outputs/apk/debug/app-debug.apk \
+            mobile-dist/QuantumOak-Grove.apk
+
+          cd mobile-dist
+          sha256sum QuantumOak-Grove.apk > SHA256SUMS.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: QuantumOak-Android-APK
+          path: mobile-dist/
