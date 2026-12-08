@@ -161,11 +161,20 @@ public class MainActivity extends Activity {
                     throw error;
                 }
 
+                File nodeHome = new File(
+                    getFilesDir(), "oak"
+                );
+
+                String nodeID = Mobile.enrollNode(
+                    nodeHome.getAbsolutePath(),
+                    new File(getFilesDir(), "grove.qoak").getAbsolutePath()
+                );
+
                 runOnUiThread(() -> {
-                    status.setText("Bundle validated");
+                    status.setText("Node enrolled");
 
                     details.setText(
-                        "Chain: " + manifest.optString("chain_id") +
+                        "Node ID: " + nodeID + "\\nChain: " + manifest.optString("chain_id") +
                         "\nProtocol: " + manifest.optString("protocol") +
                         "\nConsensus: Not running"
                     );
