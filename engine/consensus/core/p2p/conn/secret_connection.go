@@ -117,16 +117,19 @@ func MakeSecretConnection(conn io.ReadWriteCloser, locPrivKey crypto.PrivKey) (*
 	recvSecret := session.recv
 	sendSecret := session.send
 
-	localChallenge := append(
-		session.challenge[:], byte(0),
-	)
-	remoteChallenge := append(
-		session.challenge[:], byte(1),
-	)
+// Bind local and remote public keys into the challenge.
+locPubBytes := locPubKey.Bytes()
+// Remote pubkey is not yet known; we bind our own and the session material.
+// After exchange we re-verify against the actual remote key.
+localChallenge := append(session.challenge[:], byte(0))
+localChallenge = append(localChallenge, locPubBytes...)
+remoteChallenge := append(session.challenge[:], byte(1))
+remoteChallenge = append(remoteChallenge, locPubBytes...)
 
-	if !session.least {
-		localChallenge, remoteChallenge =
-			remoteChallenge, localChallenge
+if !session.least {
+localChallenge, remoteChallenge =
+remoteChallenge, localChallenge
+}
 	}
 
 	sendAead, err := chacha20poly1305.New(sendSecret[:])
@@ -168,6 +171,8 @@ func MakeSecretConnection(conn io.ReadWriteCloser, locPrivKey crypto.PrivKey) (*
 	remPubKey, remSignature := authSigMsg.Key, authSigMsg.Sig
 	if _, ok := remPubKey.(mldsa65.PubKey); !ok {
 		return nil, fmt.Errorf("expected ML-DSA-65 pubkey, got %T", remPubKey)
+// Re-bind remote pubkey into the expected challenge.
+remoteChallenge = append(remoteChallenge, remPubKey.Bytes()...)
 	}
 	if !remPubKey.VerifySignature(remoteChallenge, remSignature) {
 		return nil, errors.New("challenge verification failed")
