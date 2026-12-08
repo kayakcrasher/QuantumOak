@@ -1,0 +1,82 @@
+name: QuantumOak Windows Installer
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  installer:
+    runs-on: windows-2025
+    timeout-minutes: 40
+
+    env:
+      CGO_ENABLED: "0"
+      GOOS: windows
+      GOARCH: amd64
+      GOMAXPROCS: "2"
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: engine/go.mod
+          cache-dependency-path: engine/go.sum
+
+      - name: Build QuantumOak
+        working-directory: engine
+        shell: pwsh
+        run: |
+          $dest = "../packaging/windows/payload"
+          New-Item -ItemType Directory -Force $dest
+
+          $commands = @(
+            "qoak-init",
+            "qoak-node",
+            "qoak-query",
+            "qoak-manager",
+            "qoak-manifest",
+            "qoak-bundle"
+          )
+
+          foreach ($name in $commands) {
+            go build -p 2 -trimpath -o "$dest/$name.exe" "./cmd/$name"
+            if ($LASTEXITCODE -ne 0) {
+              throw "Build failed: $name"
+            }
+          }
+
+          go build -p 2 -trimpath -o "$dest/cometbft.exe" github.com/cometbft/cometbft/cmd/cometbft
+
+          if ($LASTEXITCODE -ne 0) {
+            throw "Consensus build failed"
+          }
+
+          Copy-Item ../docs/NODE-KIT.md "$dest/README.md"
+          Copy-Item consensus/core/LICENSE "$dest/CONSENSUS-LICENSE"
+
+      - name: Install packaging tools
+        run: choco install innosetup -y
+
+      - name: Create installer
+        shell: pwsh
+        run: |
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" packaging/windows/QuantumOak.iss
+
+          if ($LASTEXITCODE -ne 0) {
+            throw "Installer creation failed"
+          }
+
+      - name: Installer checksum
+        shell: pwsh
+        run: |
+          Get-FileHash packaging/windows/output/*.exe -Algorithm SHA256 |
+            Format-List |
+            Out-File packaging/windows/output/SHA256SUMS.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: QuantumOak-Windows-Installer
+          path: packaging/windows/output/
