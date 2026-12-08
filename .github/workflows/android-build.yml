@@ -62,11 +62,7 @@ jobs:
           GOMAXPROCS: "2"
         run: |
           mkdir -p ../android/app/libs
-          gomobile bind \\
-            -target=android/arm64 \\
-            -androidapi=26 \\
-            -o ../android/app/libs/quantumoak.aar \\
-            ./mobile
+          gomobile bind -v -target=android/arm64 -androidapi=26 -o ../android/app/libs/quantumoak.aar ./mobile
 
       - uses: gradle/actions/setup-gradle@v4
         with:
