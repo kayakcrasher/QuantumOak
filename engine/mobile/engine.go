@@ -25,6 +25,13 @@ var engineService service.Service
 const abciAddress = "tcp://127.0.0.1:26658"
 
 func StartEngine(home string) error {
+	consensusLock.Lock()
+	defer consensusLock.Unlock()
+
+	if consensusNode != nil || restartRequired {
+		return fmt.Errorf("unified node owns the engine")
+	}
+
 	engineLock.Lock()
 	defer engineLock.Unlock()
 

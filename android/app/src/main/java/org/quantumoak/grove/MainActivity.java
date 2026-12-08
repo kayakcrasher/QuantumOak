@@ -98,16 +98,16 @@ public class MainActivity extends Activity {
 
 
         TextView engineStatus = text(
-            "Monetary engine: Stopped", 18
+            "QuantumOak node: Stopped", 18
         );
         layout.addView(engineStatus);
 
         Button startEngine = new Button(this);
-        startEngine.setText("Start Monetary Engine");
+        startEngine.setText("Start QuantumOak Node");
         layout.addView(startEngine);
 
         Button stopEngine = new Button(this);
-        stopEngine.setText("Stop Monetary Engine");
+        stopEngine.setText("Stop QuantumOak Node");
         layout.addView(stopEngine);
 
         startEngine.setOnClickListener(v -> {
@@ -116,14 +116,14 @@ public class MainActivity extends Activity {
 
             new Thread(() -> {
                 try {
-                    Mobile.startEngine(
+                    Mobile.startNode(
                         new File(getFilesDir(), "oak")
                             .getAbsolutePath()
                     );
 
                     runOnUiThread(() -> {
                         engineStatus.setText(
-                            "Monetary engine: Running"
+                            "QuantumOak node: Running"
                         );
                     });
 
@@ -146,11 +146,11 @@ public class MainActivity extends Activity {
 
             new Thread(() -> {
                 try {
-                    Mobile.stopEngine();
+                    Mobile.stopNode();
 
                     runOnUiThread(() ->
                         engineStatus.setText(
-                            "Monetary engine: Stopped"
+                            "QuantumOak node: Stopped"
                         )
                     );
 
