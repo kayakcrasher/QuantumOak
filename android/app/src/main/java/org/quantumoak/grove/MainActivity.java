@@ -96,6 +96,77 @@ public class MainActivity extends Activity {
             startActivityForResult(intent, 101);
         });
 
+
+        TextView engineStatus = text(
+            "Monetary engine: Stopped", 18
+        );
+        layout.addView(engineStatus);
+
+        Button startEngine = new Button(this);
+        startEngine.setText("Start Monetary Engine");
+        layout.addView(startEngine);
+
+        Button stopEngine = new Button(this);
+        stopEngine.setText("Stop Monetary Engine");
+        layout.addView(stopEngine);
+
+        startEngine.setOnClickListener(v -> {
+            startEngine.setEnabled(false);
+            stopEngine.setEnabled(false);
+
+            new Thread(() -> {
+                try {
+                    Mobile.startEngine(
+                        new File(getFilesDir(), "oak")
+                            .getAbsolutePath()
+                    );
+
+                    runOnUiThread(() -> {
+                        engineStatus.setText(
+                            "Monetary engine: Running"
+                        );
+                    });
+
+                } catch (Exception error) {
+                    runOnUiThread(() ->
+                        engineStatus.setText(error.getMessage())
+                    );
+                } finally {
+                    runOnUiThread(() -> {
+                        startEngine.setEnabled(true);
+                        stopEngine.setEnabled(true);
+                    });
+                }
+            }).start();
+        });
+
+        stopEngine.setOnClickListener(v -> {
+            startEngine.setEnabled(false);
+            stopEngine.setEnabled(false);
+
+            new Thread(() -> {
+                try {
+                    Mobile.stopEngine();
+
+                    runOnUiThread(() ->
+                        engineStatus.setText(
+                            "Monetary engine: Stopped"
+                        )
+                    );
+
+                } catch (Exception error) {
+                    runOnUiThread(() ->
+                        engineStatus.setText(error.getMessage())
+                    );
+                } finally {
+                    runOnUiThread(() -> {
+                        startEngine.setEnabled(true);
+                        stopEngine.setEnabled(true);
+                    });
+                }
+            }).start();
+        });
+
         setContentView(scroll);
 
         File saved = new File(getFilesDir(), "grove.qoak");

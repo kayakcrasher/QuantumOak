@@ -49,12 +49,26 @@ func EnrollNode(home, bundlePath string) (string, error) {
 		return "", err
 	}
 
+	if _, err := os.Stat(home); !os.IsNotExist(err) {
+		return "", fmt.Errorf("node directory already exists")
+	}
+
+	stagedHome := filepath.Join(temporary, "oak")
+
 	if err := nodeinit.Join(
-		home,
+		stagedHome,
 		genesis,
 		bundle.Manifest.GenesisSHA256,
 		strings.Join(bundle.Manifest.Peers, ","),
 	); err != nil {
+		return "", err
+	}
+
+	if _, err := NodeID(stagedHome); err != nil {
+		return "", err
+	}
+
+	if err := os.Rename(stagedHome, home); err != nil {
 		return "", err
 	}
 
