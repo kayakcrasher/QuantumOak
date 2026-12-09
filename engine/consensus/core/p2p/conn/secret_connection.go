@@ -94,7 +94,6 @@ func MakeSecretConnection(conn io.ReadWriteCloser, locPrivKey crypto.PrivKey) (*
 
 	localChallenge := append(session.challenge[:], byte(0))
 	remoteChallenge := append(session.challenge[:], byte(1))
-	remoteChallenge := append(append(session.challenge[:], byte(1)), locPubBytes...)
 
 	if !session.least {
 		localChallenge, remoteChallenge =
