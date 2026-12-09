@@ -28,7 +28,7 @@ HASH="$(sha256sum "$A/config/genesis.json" | cut -d' ' -f1)"
     -peers "$ID@127.0.0.1:26656"
 
 # Force correct ports and peer
-python3 - "$A" "$B" <<'PY'
+python3 - "$A" "$B" "$ID" <<'PY'
 import sys
 from pathlib import Path
 
