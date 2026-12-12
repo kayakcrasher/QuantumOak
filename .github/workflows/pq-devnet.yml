@@ -27,19 +27,15 @@ jobs:
           go-version-file: engine/go.mod
           cache-dependency-path: engine/go.sum
 
-      - name: Build node binaries
-        run: |
-          mkdir -p /tmp/qoak-bin
-          go build -p 2 -o /tmp/qoak-bin/qoak-init ./cmd/qoak-init
-          go build -p 2 -o /tmp/qoak-bin/qoak-node ./cmd/qoak-node
-          go build -p 2 -o /tmp/qoak-bin/consensus github.com/cometbft/cometbft/cmd/cometbft
-
       - name: Initialize independent nodes
         run: bash scripts/pq-devnet.sh
 
-      - name: Preserve devnet logs
+      - name: Verify blockchain state agreement
+        run: python3 scripts/verify-devnet.py
+
+      - name: Preserve devnet evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: qoak-devnet-logs
+          name: qoak-devnet-evidence
           path: /tmp/qoak-logs/

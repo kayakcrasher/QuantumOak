@@ -2,8 +2,8 @@
 set -uo pipefail
 set -o errexit
 
-BIN="$HOME/qoak-bin"
-LOG="$HOME/qoak-logs"
+BIN="/tmp/qoak-bin"
+LOG="/tmp/qoak-logs"
 ROOT="$(mktemp -d)"
 A="$ROOT/oak-a"
 B="$ROOT/oak-b"
