@@ -17,8 +17,7 @@ const (
 	GenesisSupplyQOAK  int64 = 100_000_000
 	GenesisSupplyAtoms int64 = GenesisSupplyQOAK * AtomsPerQOAK
 
-	EpochDays    int64 = 5
-	EpochSeconds int64 = EpochDays * 86400
+	EpochDays int64 = 5
 
 	CommissionBasisPoints    int64 = 10000
 	RecommendedCommissionMin int64 = 100

@@ -31,5 +31,4 @@ func ConfigureSDK() {
 const (
 	AccountPrefix   = "qoak"
 	ValidatorPrefix = "qoakvaloper"
-	ChainID         = "quantumoak-monetary-devnet-1"
 )
