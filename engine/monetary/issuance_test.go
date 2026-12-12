@@ -8,43 +8,35 @@ import (
 
 func TestStakeDrivenIssuance(t *testing.T) {
 	supply := GenesisSupply()
-
 	stake := supply.MulRaw(40).QuoRaw(100)
 
-	reward, err := EpochIssuance(
-		supply, stake, 300,
-	)
-
+	reward, err := EpochIssuance(supply, stake, 200)
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	expected := stake.MulRaw(300).QuoRaw(730000)
+	expected := stake.MulRaw(200).QuoRaw(730000)
 
 	if !reward.Equal(expected) {
-		t.Fatal("incorrect issuance")
-	}
-
-	if !supply.Add(reward).GT(GenesisSupply()) {
-		t.Fatal("supply did not grow")
+		t.Fatal("incorrect stake-driven issuance")
 	}
 }
 
 func TestIssuanceCeiling(t *testing.T) {
-	supply := GenesisSupply()
+	genesis := GenesisSupply()
+	supply := genesis.MulRaw(10)
 
 	reward, err := EpochIssuance(
-		supply, supply, 800,
+		supply, supply, 200,
 	)
-
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	ceiling := supply.MulRaw(200).QuoRaw(730000)
+	ceiling := genesis.MulRaw(200).QuoRaw(730000)
 
 	if !reward.Equal(ceiling) {
-		t.Fatal("issuance ceiling violated")
+		t.Fatal("fixed genesis ceiling violated")
 	}
 }
 
@@ -52,7 +44,7 @@ func TestNoStakeNoIssuance(t *testing.T) {
 	reward, err := EpochIssuance(
 		GenesisSupply(),
 		sdkmath.ZeroInt(),
-		300,
+		200,
 	)
 
 	if err != nil || !reward.IsZero() {
@@ -63,22 +55,22 @@ func TestNoStakeNoIssuance(t *testing.T) {
 func TestRejectInvalidIssuance(t *testing.T) {
 	supply := GenesisSupply()
 
-	for _, rate := range []int64{-1, 801} {
+	for _, rate := range []int64{-1, 201, 400, 800} {
 		if _, err := EpochIssuance(
 			supply, supply, rate,
 		); err == nil {
-			t.Fatal("invalid rate accepted")
+			t.Fatalf("invalid rate accepted: %d", rate)
 		}
 	}
 
 	if _, err := EpochIssuance(
-		supply, supply.AddRaw(1), 300,
+		supply, supply.AddRaw(1), 200,
 	); err == nil {
 		t.Fatal("excessive stake accepted")
 	}
 
 	if _, err := EpochIssuance(
-		supply, sdkmath.NewInt(-1), 300,
+		supply, sdkmath.NewInt(-1), 200,
 	); err == nil {
 		t.Fatal("negative stake accepted")
 	}
@@ -88,23 +80,61 @@ func TestDynamicIssuance(t *testing.T) {
 	supply := GenesisSupply()
 	stake := supply.QuoRaw(4)
 
-	low, err := EpochIssuance(
-		supply, stake, 200,
-	)
-
+	low, err := EpochIssuance(supply, stake, 100)
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	high, err := EpochIssuance(
-		supply, stake, 400,
-	)
-
+	high, err := EpochIssuance(supply, stake, 200)
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	if !high.GT(low) {
 		t.Fatal("rewards cannot adjust")
+	}
+}
+
+func TestGrowingSupplyCannotRaiseCeiling(t *testing.T) {
+	genesis := GenesisSupply()
+
+	expected, err := EpochIssuance(
+		genesis, genesis, 200,
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for _, multiplier := range []int64{2, 5, 10, 100} {
+		supply := genesis.MulRaw(multiplier)
+
+		reward, err := EpochIssuance(
+			supply, supply, 200,
+		)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if !reward.Equal(expected) {
+			t.Fatal("issuance ceiling compounded")
+		}
+	}
+}
+
+func TestAnnualIssuanceBound(t *testing.T) {
+	genesis := GenesisSupply()
+
+	reward, err := EpochIssuance(
+		genesis, genesis, 200,
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	annual := reward.MulRaw(EpochsPerYear)
+	limit := genesis.MulRaw(2).QuoRaw(100)
+
+	if annual.GT(limit) {
+		t.Fatal("annual issuance limit exceeded")
 	}
 }

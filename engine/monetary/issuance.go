@@ -10,7 +10,7 @@ const (
 	EpochsPerYear int64 = 73
 
 	MaxAnnualIssuanceBPS int64 = 200
-	MaxStakeRewardBPS    int64 = 800
+	MaxStakeRewardBPS    int64 = 200
 )
 
 func EpochIssuance(
@@ -36,10 +36,14 @@ func EpochIssuance(
 		return zero, errors.New("invalid reward rate")
 	}
 
+	principal := eligibleStake
+
+	if principal.GT(GenesisSupply()) {
+		principal = GenesisSupply()
+	}
+
 	divisor := CommissionBasisPoints * EpochsPerYear
 
-	// Divide before multiplication to avoid overflowing
-	// the SDK's bounded integer representation.
 	scaled := func(value sdkmath.Int, rate int64) sdkmath.Int {
 		q := value.QuoRaw(divisor)
 		r := value.ModRaw(divisor)
@@ -49,10 +53,10 @@ func EpochIssuance(
 		)
 	}
 
-	reward := scaled(eligibleStake, rewardBPS)
+	reward := scaled(principal, rewardBPS)
 
 	ceiling := scaled(
-		supply,
+		GenesisSupply(),
 		MaxAnnualIssuanceBPS,
 	)
 
