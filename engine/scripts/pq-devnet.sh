@@ -9,12 +9,14 @@ A="$ROOT/oak-a"
 B="$ROOT/oak-b"
 
 mkdir -p "$LOG" "$BIN"
+printf "%s\n" "$B" > "$LOG/oak-b-home.txt"
 
 go build -p 2 -o "$BIN/qoak-init"   ./cmd/qoak-init
 go build -p 2 -o "$BIN/qoak-node"   ./cmd/qoak-node
  (cd consensus/core && go build -p 2 -o "$BIN/consensus" ./cmd/cometbft)
 go build -p 2 -o "$BIN/qoak-devtx"  ./cmd/qoak-devtx
 go build -p 2 -o "$BIN/qoak-query"  ./cmd/qoak-query
+go build -p 2 -o "$BIN/qoak-devstake" ./cmd/qoak-devstake
 
 PUB="$("$BIN/qoak-devtx" -public)"
 
