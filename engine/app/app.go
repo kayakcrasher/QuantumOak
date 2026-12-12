@@ -32,6 +32,7 @@ import (
 	"github.com/cosmos/cosmos-sdk/x/tx/signing"
 
 	"github.com/kayakcrasher/QuantumOak/engine/accounts"
+	"github.com/kayakcrasher/QuantumOak/engine/principal"
 	"github.com/kayakcrasher/QuantumOak/engine/staking"
 )
 
@@ -49,9 +50,10 @@ type Application struct {
 
 	Registry codectypes.InterfaceRegistry
 
-	AccountKeeper authkeeper.AccountKeeper
-	BankKeeper    bankkeeper.BaseKeeper
-	StakingKeeper staking.Keeper
+	AccountKeeper   authkeeper.AccountKeeper
+	BankKeeper      bankkeeper.BaseKeeper
+	StakingKeeper   staking.Keeper
+	PrincipalKeeper principal.Keeper
 
 	Keys map[string]*storetypes.KVStoreKey
 }
@@ -108,6 +110,7 @@ func New(
 		banktypes.StoreKey,
 		consensustypes.StoreKey,
 		staking.StoreKey,
+		principal.StoreKey,
 	)
 
 	permissions := map[string][]string{
@@ -154,14 +157,15 @@ func New(
 	)
 
 	application := &Application{
-		BaseApp:       base,
-		Codec:         appCodec,
-		TxConfig:      txConfig,
-		Registry:      registry,
-		AccountKeeper: accountKeeper,
-		BankKeeper:    bankKeeper,
-		StakingKeeper: staking.NewKeeper(runtime.NewKVStoreService(keys[staking.StoreKey])),
-		Keys:          keys,
+		BaseApp:         base,
+		Codec:           appCodec,
+		TxConfig:        txConfig,
+		Registry:        registry,
+		AccountKeeper:   accountKeeper,
+		BankKeeper:      bankKeeper,
+		StakingKeeper:   staking.NewKeeper(runtime.NewKVStoreService(keys[staking.StoreKey])),
+		PrincipalKeeper: principal.NewKeeper(runtime.NewKVStoreService(keys[principal.StoreKey])),
+		Keys:            keys,
 	}
 
 	consensusKeeper := consensuskeeper.NewKeeper(

@@ -58,6 +58,15 @@ func (a *Application) InitMonetaryGenesis(
 		&state.Bank,
 	)
 
+	if err := a.PrincipalKeeper.InitGenesis(
+		ctx,
+		state.Bank.Balances,
+	); err != nil {
+		return nil, fmt.Errorf(
+			"initialize principal ledger: %w", err,
+		)
+	}
+
 	if err := a.StakingKeeper.InitClock(
 		ctx,
 		req.Time.Unix(),

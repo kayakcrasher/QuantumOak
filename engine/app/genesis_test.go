@@ -107,6 +107,30 @@ func TestNativeGenesisFunding(t *testing.T) {
 		t.Fatal("account is not post-quantum")
 	}
 
+	principal, err := a.PrincipalKeeper.Principal(ctx, addr.String())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if !principal.Equal(balance.Amount) {
+		t.Fatal("genesis principal mismatch")
+	}
+
+	total, err := a.PrincipalKeeper.GenesisTotal(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if !total.Equal(supply.Amount) {
+		t.Fatal("genesis principal supply mismatch")
+	}
+
+	if err := a.PrincipalKeeper.InitGenesis(ctx, nil); err == nil {
+		t.Fatal("duplicate initialization accepted")
+	}
+
+	t.Log("PASS: Genesis principal verified")
+
 	t.Log("PASS: Native genesis funded 1000 QOAK")
 }
 
