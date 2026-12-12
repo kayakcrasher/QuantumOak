@@ -14,6 +14,7 @@ go build -p 2 -o "$BIN/qoak-init"   ./cmd/qoak-init
 go build -p 2 -o "$BIN/qoak-node"   ./cmd/qoak-node
  (cd consensus/core && go build -p 2 -o "$BIN/consensus" ./cmd/cometbft)
 go build -p 2 -o "$BIN/qoak-devtx"  ./cmd/qoak-devtx
+go build -p 2 -o "$BIN/qoak-query"  ./cmd/qoak-query
 
 PUB="$("$BIN/qoak-devtx" -public)"
 
