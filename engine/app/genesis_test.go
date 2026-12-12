@@ -131,6 +131,80 @@ func TestNativeGenesisFunding(t *testing.T) {
 
 	t.Log("PASS: Genesis principal verified")
 
+	recipientKey, err := mldsa65.GenPrivKey()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	recipient := sdk.AccAddress(
+		recipientKey.PubKey().Address(),
+	)
+
+	moved := balance.Amount.QuoRaw(4)
+
+	if err := a.PrincipalKeeper.Transfer(
+		ctx,
+		a.BankKeeper,
+		addr,
+		recipient,
+		moved,
+	); err != nil {
+		t.Fatal(err)
+	}
+
+	senderPrincipal, err := a.PrincipalKeeper.Principal(
+		ctx, addr.String(),
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	recipientPrincipal, err := a.PrincipalKeeper.Principal(
+		ctx, recipient.String(),
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if !recipientPrincipal.Equal(moved) {
+		t.Fatal("recipient principal mismatch")
+	}
+
+	if !senderPrincipal.Add(recipientPrincipal).Equal(total) {
+		t.Fatal("principal conservation violated")
+	}
+
+	received := a.BankKeeper.GetBalance(
+		ctx, recipient, monetary.BaseDenom,
+	)
+
+	if !received.Amount.Equal(moved) {
+		t.Fatal("recipient bank balance mismatch")
+	}
+
+	if err := a.PrincipalKeeper.Transfer(
+		ctx,
+		a.BankKeeper,
+		addr,
+		recipient,
+		balance.Amount,
+	); err == nil {
+		t.Fatal("overspending accepted")
+	}
+
+	afterFailure, err := a.PrincipalKeeper.Principal(
+		ctx, addr.String(),
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if !afterFailure.Equal(senderPrincipal) {
+		t.Fatal("failed transfer changed principal")
+	}
+
+	t.Log("PASS: Atomic principal transfer conserved genesis principal")
+
 	t.Log("PASS: Native genesis funded 1000 QOAK")
 }
 
