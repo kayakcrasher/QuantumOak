@@ -125,11 +125,22 @@ for port in (26657, 26757):
         "sender": query(port, "-address", sender),
         "recipient": query(port, "-address", recipient),
         "supply": query(port, "-supply"),
+        "escrow": query(port, "-escrow"),
     }
 
     assert state["sender"] == 89899960000, state
     assert state["recipient"] == 100000000, state
     assert state["supply"] == 100000000000, state
+    assert state["escrow"] == 10000000000, state
+
+    state["fee_remainder"] = (
+        state["supply"]
+        - state["sender"]
+        - state["recipient"]
+        - state["escrow"]
+    )
+
+    assert state["fee_remainder"] == 40000, state
 
     balances[str(port)] = state
 

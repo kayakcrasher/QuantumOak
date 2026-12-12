@@ -3,7 +3,11 @@ package main
 import (
 	"flag"
 	"fmt"
+	sdk "github.com/cosmos/cosmos-sdk/types"
+	authtypes "github.com/cosmos/cosmos-sdk/x/auth/types"
+	"github.com/kayakcrasher/QuantumOak/engine/network"
 	"github.com/kayakcrasher/QuantumOak/engine/nodeclient"
+	"github.com/kayakcrasher/QuantumOak/engine/staking"
 
 	banktypes "github.com/cosmos/cosmos-sdk/x/bank/types"
 
@@ -17,7 +21,19 @@ func main() {
 	address := flag.String("address", "", "QOAK account")
 	supply := flag.Bool("supply", false, "Query total supply")
 
+	escrow := flag.Bool("escrow", false, "Query locked stake")
 	flag.Parse()
+
+	network.ConfigureSDK()
+
+	if *escrow {
+		if *address != "" || *supply {
+			panic("choose one query type")
+		}
+		*address = sdk.AccAddress(
+			authtypes.NewModuleAddress(staking.EscrowModule),
+		).String()
+	}
 
 	if *supply {
 		request := &banktypes.QuerySupplyOfRequest{
