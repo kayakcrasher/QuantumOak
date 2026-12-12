@@ -99,6 +99,8 @@ func establishPQSession(
 		return session, err
 	}
 
+	defer clear(outbound)
+
 	incoming, err := pqExchange(
 		conn, ciphertext,
 	)
@@ -110,6 +112,8 @@ func establishPQSession(
 	if err != nil {
 		return session, err
 	}
+
+	defer clear(inbound)
 
 	transcript := sha512.New()
 	transcript.Write([]byte(pqProtocol))
@@ -133,6 +137,8 @@ func establishPQSession(
 		material = append(material, outbound...)
 	}
 
+	defer clear(material)
+
 	digest := transcript.Sum(nil)
 
 	reader := hkdf.New(
@@ -143,6 +149,7 @@ func establishPQSession(
 	)
 
 	var derived [128]byte
+	defer clear(derived[:])
 	if _, err = io.ReadFull(
 		reader, derived[:],
 	); err != nil {
@@ -158,11 +165,6 @@ func establishPQSession(
 	}
 
 	copy(session.challenge[:], derived[64:])
-
-	clear(material)
-	clear(outbound)
-	clear(inbound)
-	clear(derived[:])
 
 	return session, nil
 }
