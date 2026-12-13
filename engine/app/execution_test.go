@@ -28,6 +28,7 @@ import (
 	"github.com/kayakcrasher/QuantumOak/engine/genesis"
 	"github.com/kayakcrasher/QuantumOak/engine/monetary"
 	"github.com/kayakcrasher/QuantumOak/engine/network"
+	"github.com/kayakcrasher/QuantumOak/engine/treasury"
 	"github.com/kayakcrasher/QuantumOak/engine/txpolicy"
 	"github.com/kayakcrasher/QuantumOak/engine/wallet"
 )
@@ -289,8 +290,41 @@ func TestSignedPQTransfer(t *testing.T) {
 		authtypes.FeeCollectorName,
 	)
 
-	if f.balance(collector) != txpolicy.MinFeeAtoms {
-		t.Fatal("incorrect collected fee")
+	if f.balance(collector) != 0 {
+		t.Fatal("fee collector not settled")
+	}
+
+	fee := txpolicy.MinFeeAtoms
+
+	foundation := fee * 20 / 100
+	grove := fee * 10 / 100
+	consensus := fee - foundation - grove
+
+	expectedFees := map[string]int64{
+		treasury.ConsensusModule:  consensus,
+		treasury.FoundationModule: foundation,
+		treasury.GroveModule:      grove,
+	}
+
+	var collected int64
+
+	for module, expected := range expectedFees {
+		actual := f.balance(
+			authtypes.NewModuleAddress(module),
+		)
+
+		if actual != expected {
+			t.Fatalf(
+				"%s: expected %d, got %d",
+				module, expected, actual,
+			)
+		}
+
+		collected += actual
+	}
+
+	if collected != fee {
+		t.Fatal("transaction fee conservation failed")
 	}
 
 	ctx := f.app.NewContext(true)
