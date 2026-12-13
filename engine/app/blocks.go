@@ -2,6 +2,7 @@ package app
 
 import (
 	"fmt"
+	"github.com/kayakcrasher/QuantumOak/engine/treasury"
 
 	sdk "github.com/cosmos/cosmos-sdk/types"
 )
@@ -77,6 +78,14 @@ func (a *Application) EndBlock(
 			return sdk.EndBlock{}, err
 		}
 
+	}
+
+	if err := treasury.RouteFees(
+		ctx, a.BankKeeper,
+	); err != nil {
+		return sdk.EndBlock{}, fmt.Errorf(
+			"route protocol fees: %w", err,
+		)
 	}
 
 	result.Events = ctx.EventManager().ABCIEvents()
