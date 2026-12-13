@@ -34,6 +34,7 @@ import (
 	"github.com/kayakcrasher/QuantumOak/engine/accounts"
 	"github.com/kayakcrasher/QuantumOak/engine/principal"
 	"github.com/kayakcrasher/QuantumOak/engine/staking"
+	"github.com/kayakcrasher/QuantumOak/engine/treasury"
 )
 
 const (
@@ -119,6 +120,10 @@ func New(
 		staking.EscrowModule:       nil,
 	}
 
+	for _, module := range treasury.Modules() {
+		permissions[module] = nil
+	}
+
 	authority := authtypes.NewModuleAddress(
 		"quantumoak_protocol",
 	).String()
@@ -143,6 +148,10 @@ func New(
 		authtypes.NewModuleAddress(
 			authtypes.FeeCollectorName,
 		).String(): true,
+	}
+
+	for _, module := range treasury.Modules() {
+		blocked[authtypes.NewModuleAddress(module).String()] = true
 	}
 
 	bankKeeper := bankkeeper.NewBaseKeeper(
